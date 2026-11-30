@@ -1,6 +1,6 @@
 def generar_matches():
 
     return {
-        "mensaje": "GENERADOR MATCHES TEMPORAL",
+        "mensaje": "MATCHES I2 FUNCIONANDO",
         "version": 1
     }
