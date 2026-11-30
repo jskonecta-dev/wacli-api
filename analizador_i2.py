@@ -140,9 +140,9 @@ def ejecutar_analizador():
     
     if len(resultado) > 0:
 
-    guardar_oportunidad(
-        cur,
-        resultado[0]
+        guardar_oportunidad(
+            cur,
+            resultado[0]
     )
 
     conn.commit()
