@@ -53,14 +53,7 @@ def ejecutar_analizador():
 
     mensajes = cur.fetchall()
 
-    cur.close()
-    conn.close()
-
     resultado = []
-
-    for msg in mensajes:
-
-            resultado = []
 
     for msg in mensajes:
 
@@ -136,18 +129,19 @@ def ejecutar_analizador():
                 "monto": monto,
                 "texto": msg[1]
             })
-        
-    
+
     if len(resultado) > 0:
 
         guardar_oportunidad(
             cur,
             resultado[0]
-    )
+        )
 
-    conn.commit()
-    
+        conn.commit()
+
+    cur.close()
+    conn.close()
+
     return {
-        "guardada": resultado[0]
+        "guardada": resultado[0] if len(resultado) > 0 else None
     }
-    
