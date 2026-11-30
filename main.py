@@ -17,7 +17,7 @@ from PIL import Image
 import csv
 import io
 from analizador_i2 import ejecutar_analizador
-from generador_matches import generar_matches
+from generador_matches_i2 import generar_matches
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -85,6 +85,12 @@ def es_pago_movil(texto: str):
         "servicios", "ahí va", "ahi va"
     ]
     return any(c in texto for c in claves)
+# -----------------------------
+# generar matches
+# -----------------------------
+@app.get("/debug_matches")
+def debug_matches():
+    return generar_matches()
 # -----------------------------
 # OCR REAL PARA COMPROBANTES
 # -----------------------------
