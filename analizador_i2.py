@@ -2,6 +2,33 @@ import psycopg2
 import os
 import re
 
+
+def guardar_oportunidad(cur, dato):
+
+    cur.execute("""
+        INSERT INTO oportunidades
+        (
+            message_id,
+            tipo,
+            tipo_inmueble,
+            ciudad,
+            habitaciones,
+            monto,
+            descripcion
+        )
+        VALUES (%s,%s,%s,%s,%s,%s,%s)
+    """,
+    (
+        dato["message_id"],
+        dato["tipo"],
+        dato["tipo_inmueble"],
+        dato["ciudad"],
+        dato["habitaciones"],
+        dato["monto"],
+        dato["texto"]
+    ))
+
+
 def ejecutar_analizador():
 
     conn = psycopg2.connect(
