@@ -17,6 +17,7 @@ def guardar_oportunidad(cur, dato):
             descripcion
         )
         VALUES (%s,%s,%s,%s,%s,%s,%s)
+        ON CONFLICT DO NOTHING
     """,
     (
         dato["message_id"],
@@ -132,10 +133,13 @@ def ejecutar_analizador():
 
     if len(resultado) > 0:
 
-        guardar_oportunidad(
-            cur,
-            resultado[0]
-        )
+        for item in resultado:
+
+            guardar_oportunidad(
+                cur,
+                item
+            )
+       
 
         conn.commit()
 
@@ -143,5 +147,7 @@ def ejecutar_analizador():
     conn.close()
 
     return {
-        "guardada": resultado[0] if len(resultado) > 0 else None
+        "guardadas": len(resultado)
     }
+    
+    
