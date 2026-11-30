@@ -137,8 +137,17 @@ def ejecutar_analizador():
                 "texto": msg[1]
             })
         
+    
+    if len(resultado) > 0:
+
+    guardar_oportunidad(
+        cur,
+        resultado[0]
+    )
+
+    conn.commit()
+    
     return {
-        "cantidad": len(resultado),
-        "oportunidades_detectadas": resultado
+        "guardada": resultado[0]
     }
     
