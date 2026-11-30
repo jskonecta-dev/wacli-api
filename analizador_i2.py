@@ -111,6 +111,7 @@ def ejecutar_analizador():
             })
         
     return {
+        "cantidad": len(resultado),
         "oportunidades_detectadas": resultado
     }
     
