@@ -1,6 +1,7 @@
 import psycopg2
 import os
 
+
 def generar_matches():
 
     conn = psycopg2.connect(
@@ -37,7 +38,8 @@ def generar_matches():
                 continue
 
             if op1[2] == "BUSCO" and op2[2] == "VENDO":
-                                if (
+
+                if (
                     op1[3] == op2[3] and
                     op1[4] == op2[4] and
                     op1[5] == op2[5]
@@ -85,7 +87,7 @@ def generar_matches():
                         "tipo_inmueble": op1[3],
                         "ciudad": op1[4]
                     })
-                
+
     cur.close()
     conn.close()
 
