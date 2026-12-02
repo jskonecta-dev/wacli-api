@@ -44,25 +44,41 @@ def generar_matches():
                     op1[5] == op2[5]
                 ):
 
-                    cur.execute("""
-                        INSERT INTO matches
-                        (
-                            oportunidad_a,
-                            oportunidad_b,
-                            score,
-                            razon
-                        )
-                        VALUES (%s, %s, %s, %s)
+                    
+                cur.execute("""
+                        SELECT id
+                        FROM matches
+                        WHERE oportunidad_a = %s
+                        AND oportunidad_b = %s
                     """,
                     (
                         op1[0],
-                        op2[0],
-                        100,
-                        "Coincidencia exacta"
+                        op2[0]
                     ))
-
-                    conn.commit()
-
+                    
+                    existe = cur.fetchone()
+                    
+                    if not existe:
+                    
+                        cur.execute("""
+                            INSERT INTO matches
+                            (
+                                oportunidad_a,
+                                oportunidad_b,
+                                score,
+                                razon
+                            )
+                            VALUES (%s, %s, %s, %s)
+                        """,
+                        (
+                            op1[0],
+                            op2[0],
+                            100,
+                            "Coincidencia exacta"
+                        ))
+                    
+                        conn.commit()  
+                 
                     resultado.append({
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
