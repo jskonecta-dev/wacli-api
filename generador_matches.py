@@ -62,7 +62,7 @@ def generar_matches():
                         "Coincidencia exacta"
                         ))
                          
-                        conn.commit()
+                    conn.commit()
                     resultado.append({
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
