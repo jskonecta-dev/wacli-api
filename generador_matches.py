@@ -3,7 +3,15 @@ import os
 
 def generar_matches():
 
-    conn = get_connection()
+    conn = psycopg2.connect(
+        host=os.getenv("PGHOST"),
+        database=os.getenv("PGDATABASE"),
+        user=os.getenv("PGUSER"),
+        password=os.getenv("PGPASSWORD"),
+        port=os.getenv("PGPORT"),
+        sslmode="require"
+    )
+    
     cur = conn.cursor()
 
     cur.execute("""
