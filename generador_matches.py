@@ -44,33 +44,33 @@ def generar_matches():
                     op1[5] == op2[5]
                 ):
 
-                    cur = conn.cursor()
-                    cur.execute("""
-                        INSERT INTO matches
-                        (
-                        oportunidad_a,
-                        oportunidad_b,
-                        score,
-                        razon
-                        )
-                        VALUES (%s,%s,%s,%s)
-                        """,
-                        (
-                        op1[0],
-                        op2[0],
-                        100,
-                        "Coincidencia exacta"
-                        ))
+                cur = conn.cursor()
+                cur.execute("""
+                    INSERT INTO matches
+                    (
+                    oportunidad_a,
+                    oportunidad_b,
+                    score,
+                    razon
+                    )
+                    VALUES (%s,%s,%s,%s)
+                    """,
+                    (
+                    op1[0],
+                    op2[0],
+                    100,
+                    "Coincidencia exacta"
+                    ))
                          
-                    conn.commit()
-                    resultado.append({
-                        "id_busca": op1[0],
-                        "id_ofrece": op2[0],
-                        "busca": op1[1],
-                        "vende": op2[1],
-                        "tipo_inmueble": op1[3],
-                        "ciudad": op1[4]
-                    })
+                conn.commit()
+                resultado.append({
+                    "id_busca": op1[0],
+                    "id_ofrece": op2[0],
+                    "busca": op1[1],
+                    "vende": op2[1],
+                    "tipo_inmueble": op1[3],
+                    "ciudad": op1[4]
+                })
     cur.close()
     conn.close()                
     return {
