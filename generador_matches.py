@@ -86,7 +86,8 @@ def generar_matches():
                         "busca": op1[1],
                         "vende": op2[1],
                         "tipo_inmueble": op1[3],
-                        "ciudad": op1[4]
+                        "ciudad": op1[4],
+                        "habitaciones": op1[5]
                     })
 
     cur.close()
