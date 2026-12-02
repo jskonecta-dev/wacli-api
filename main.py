@@ -17,7 +17,7 @@ from PIL import Image
 import csv
 import io
 from analizador_i2 import ejecutar_analizador
-from generador_matches_i2 import generar_matches
+from generador_matches import generar_matches
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
