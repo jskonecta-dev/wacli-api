@@ -31,7 +31,32 @@ def generar_matches():
     cur.close()
     conn.close()
 
+    resultado = []
+
+    for op1 in oportunidades:
+        for op2 in oportunidades:
+
+            if op1[0] == op2[0]:
+                continue
+
+            if op1[2] == "BUSCO" and op2[2] == "VENDO":
+
+                if (
+                    op1[3] == op2[3] and
+                    op1[4] == op2[4] and
+                    op1[5] == op2[5]
+                ):
+
+                    resultado.append({
+                        "busca": op1[1],
+                        "vende": op2[1],
+                        "tipo_inmueble": op1[3],
+                        "ciudad": op1[4]
+                    })
+
     return {
-        "cantidad": len(oportunidades),
-        "oportunidades": oportunidades
+        "cantidad_matches": len(resultado),
+        "matches": resultado
     }
+    
+   
