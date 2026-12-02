@@ -37,15 +37,13 @@ def generar_matches():
                 continue
 
             if op1[2] == "BUSCO" and op2[2] == "VENDO":
-
-                if (
+                                if (
                     op1[3] == op2[3] and
                     op1[4] == op2[4] and
                     op1[5] == op2[5]
                 ):
 
-                    
-                cur.execute("""
+                    cur.execute("""
                         SELECT id
                         FROM matches
                         WHERE oportunidad_a = %s
@@ -55,11 +53,11 @@ def generar_matches():
                         op1[0],
                         op2[0]
                     ))
-                    
+
                     existe = cur.fetchone()
-                    
+
                     if not existe:
-                    
+
                         cur.execute("""
                             INSERT INTO matches
                             (
@@ -76,9 +74,9 @@ def generar_matches():
                             100,
                             "Coincidencia exacta"
                         ))
-                    
-                        conn.commit()  
-                 
+
+                        conn.commit()
+
                     resultado.append({
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
@@ -87,7 +85,7 @@ def generar_matches():
                         "tipo_inmueble": op1[3],
                         "ciudad": op1[4]
                     })
-
+                
     cur.close()
     conn.close()
 
