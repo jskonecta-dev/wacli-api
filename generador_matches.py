@@ -72,10 +72,10 @@ def generar_matches():
                             VALUES (%s, %s, %s, %s)
                         """,
                         (
-                            op1[0],
-                            op2[0],
-                            100,
-                            "Coincidencia exacta"
+                            razon = (
+                                f"{op1[3]} en {op1[4]} "
+                                f"con {op1[5]} habitasciones"
+                            )
                         ))
                         matches_creados += 1
 
