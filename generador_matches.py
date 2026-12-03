@@ -56,7 +56,7 @@ def generar_matches():
                     score += 30
                 if op1[5] == op2[5]:
                     score += 20
-                if score > 0:
+                if score > 50:
                     cur.execute("""
                         SELECT id
                         FROM matches
