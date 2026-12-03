@@ -61,6 +61,11 @@ def generar_matches():
 
                     if not existe:
 
+                        razon = (
+                            f"{op1[3]} en {op1[4]} "
+                            f"con {op1[5]} habitasciones"
+                        )
+                            
                         cur.execute("""
                             INSERT INTO matches
                             (
@@ -72,10 +77,10 @@ def generar_matches():
                             VALUES (%s, %s, %s, %s)
                         """,
                         (
-                            razon = (
-                                f"{op1[3]} en {op1[4]} "
-                                f"con {op1[5]} habitasciones"
-                            )
+                         op1[0],
+                         op2[0],
+                         100,
+                         razon   
                         ))
                         matches_creados += 1
 
