@@ -49,16 +49,14 @@ def generar_matches():
             if op1[0] == op2[0]:
                 continue
             if op1[2] == "BUSCO" and op2[2] in ["VENDO", "ALQUILO"]:
-                if (
-                    op1[3] == op2[3] and
-                    op1[4] == op2[4] and
-                    op1[5] == op2[5]
-                ):
-                    score = 0
-                    score += 50 #ciudad
-                    score += 30 #inmueble
-                    score += 20 #habitaciones
-
+                score = 0
+                if op1[4] == op2[4]:
+                    score += 50
+                if op1[3] == op2[3]:
+                    score += 30
+                if op1[5] == op2[5]:
+                    score += 20
+                if score > 0:
                     cur.execute("""
                         SELECT id
                         FROM matches
