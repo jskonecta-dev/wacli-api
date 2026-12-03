@@ -79,8 +79,6 @@ def generar_matches():
                         ))
                         matches_creados += 1
 
-                        conn.commit()
-
                     resultado.append({
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
@@ -91,7 +89,7 @@ def generar_matches():
                         "ciudad": op1[4],
                         "habitaciones": op1[5]
                     })
-
+    conn.commit()
     cur.close()
     conn.close()
 
