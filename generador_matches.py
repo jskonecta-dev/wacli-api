@@ -1,6 +1,17 @@
 import psycopg2
 import os
 
+def obtener_nivel(score):
+    if score >= 95:
+        return "MUY ALTA"
+    elif 85 <= score < 95:
+        return "ALTA"
+    elif 70 <= score < 85:
+        return "MEDIA"
+    elif 50 <= score < 70:
+        return "POSIBLE"
+    else:
+        return "BAJA"
 
 def generar_matches():
 
@@ -37,9 +48,7 @@ def generar_matches():
 
             if op1[0] == op2[0]:
                 continue
-
-            if op1[2] == "BUSCO" and op2[2] == "VENDO":
-
+            if op1[2] == "BUSCO" and op2[2] in ["VENDO", "ALQUILO"]:
                 if (
                     op1[3] == op2[3] and
                     op1[4] == op2[4] and
