@@ -30,6 +30,7 @@ def generar_matches():
     oportunidades = cur.fetchall()
 
     resultado = []
+    matches_creados = 0
 
     for op1 in oportunidades:
         for op2 in oportunidades:
@@ -76,6 +77,7 @@ def generar_matches():
                             100,
                             "Coincidencia exacta"
                         ))
+                        matches_creados += 1
 
                         conn.commit()
 
@@ -95,5 +97,6 @@ def generar_matches():
 
     return {
         "cantidad_matches": len(resultado),
+        "matches_creados": matches_creados,
         "matches": resultado
     }
