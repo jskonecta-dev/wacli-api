@@ -54,7 +54,10 @@ def generar_matches():
                     op1[4] == op2[4] and
                     op1[5] == op2[5]
                 ):
-                    score = 100
+                    score = 0
+                    score += 50 #ciudad
+                    score += 30 #inmueble
+                    score += 20 #habitaciones
 
                     cur.execute("""
                         SELECT id
