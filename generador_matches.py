@@ -96,8 +96,8 @@ def generar_matches():
                     resultado.append({
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
-                        "score": 100,
-                        "nivel": obtener_nivel(100),
+                        "score": score,
+                        "nivel": obtener_nivel(score),
                         "busca": op1[1],
                         "vende": op2[1],
                         "tipo_inmueble": op1[3],
