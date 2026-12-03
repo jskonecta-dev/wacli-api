@@ -88,7 +88,7 @@ def generar_matches():
                         (
                          op1[0],
                          op2[0],
-                         100,
+                         score,
                          razon   
                         ))
                         matches_creados += 1
