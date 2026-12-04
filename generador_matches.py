@@ -102,6 +102,7 @@ def generar_matches():
                         "id_ofrece": op2[0],
                         "score": score,
                         "nivel": obtener_nivel(score),
+                        "razón": razon,
                         "busca": op1[1],
                         "vende": op2[1],
                         "tipo_inmueble": op1[3],
