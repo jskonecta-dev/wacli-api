@@ -105,13 +105,19 @@ def generar_matches():
                          razon   
                         ))
                         matches_creados += 1
-
+                    
+                    nivel = obtener_nivel(score)
+                    mensaje = (
+                        f"Coincidencia {nivel.lower()}
+                    para "
+                        f"{op1[3]} en {op1[4]}"
+                    )
                     resultado.append({
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
                         "score": score,
-                        "nivel": obtener_nivel(score),
-                        "razón": razon,
+                        "nivel": nivel,
+                        "mensaje": mensaje,
                         "busca": op1[1],
                         "vende": op2[1],
                         "tipo_inmueble": op1[3],
