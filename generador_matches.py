@@ -110,6 +110,7 @@ def generar_matches():
                         f"Existe una coincidencia {nivel.lower()}"
                         f"para una propiedad tipo {op1[3]} "
                         f" en {op1[4]}."
+                    )    
                     
                     resultado.append({
                         "id_busca": op1[0],
