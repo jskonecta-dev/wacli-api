@@ -54,8 +54,11 @@ def generar_matches():
                     score += 50
                 if op1[3] == op2[3]:
                     score += 30
-                if op1[5] == op2[5]:
+                diferencia == abs(op1[5] - op2[5])
+                if diferencia == 0:
                     score += 20
+                elif diferencia == 1:
+                    score += 10
                 if score >= 50:
                     cur.execute("""
                         SELECT id
@@ -74,7 +77,7 @@ def generar_matches():
                     razones.append("tipo de inmueble similar")
                     if op1[5] == op2[5]:
                         razones.append("número de habitaciones similar")
-                    razon = "' ".join(razones)
+                    razon = ", ".join(razones)
                     
                     if not existe:
                         cur.execute("""
