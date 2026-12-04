@@ -74,10 +74,17 @@ def generar_matches():
 
                     existe = cur.fetchone()
                     razones = []
-                    razones.append("cercanía geográfica")
-                    razones.append("tipo de inmueble similar")
-                    if abs(op1[5] - op2[5]) <= 1:
+                    if op1[4] == op2[4]:
+                        razones.append("cercanía geográfica")
+                    if op1[3] == op2[3]:
+                        razones.append("tipo de inmueble similar")
+                    if (
+                        op1[5] is not None and
+                        op2[5] is not None and
+                        abs(op1[5] - op2[5]) <= 1
+                    ):
                         razones.append("cantidad de habitaciones compatible")
+                        
                     razon = ", ".join(razones)
                     
                     if not existe:
