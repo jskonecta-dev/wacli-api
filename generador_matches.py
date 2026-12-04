@@ -111,6 +111,7 @@ def generar_matches():
                         f" para una propiedad tipo {op1[3]}"
                         f" de {op1[5]} habitaciones"
                         f" en {op1[4]}."
+                        f" La coincidencia se basa en {razon}."
                     )    
                     
                     resultado.append({
@@ -118,7 +119,6 @@ def generar_matches():
                         "id_ofrece": op2[0],
                         "score": score,
                         "mensaje": mensaje,
-                        "razon": razon,
                         "busca": op1[1],
                         "vende": op2[1],
                         "tipo_inmueble": op1[3],
