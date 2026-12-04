@@ -126,6 +126,11 @@ def extraer_datos_soporte(local_path):
     except Exception as e:
         print(f"Error OCR: {e}")
         texto = ""
+@app.get("/test")
+def test():
+    return {"ok": True}
+
+
 # ============================
 # EXTRACTORES DE PAGO MÓVIL
 # ============================
