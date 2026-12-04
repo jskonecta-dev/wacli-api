@@ -69,16 +69,14 @@ def generar_matches():
                     ))
 
                     existe = cur.fetchone()
-
+                    razones = []
+                    razones.append("cercanía geográfica")
+                    razones.append("tipo de inmueble similar")
+                    if op1[5] == op2[5]:
+                        razones.append("número de habitaciones similar")
+                    razon = "' ".join(razones)
+                    
                     if not existe:
-
-                        razones = []
-                        razones.append("cercanía geográfica")
-                        razones.append("tipo de inmueble similar")
-                        if op1[5] == op2[5]:
-                            razones.append("número de habitaciones similar")
-                        razon = "' ".join(razones)
-                            
                         cur.execute("""
                             INSERT INTO matches
                             (
