@@ -109,6 +109,7 @@ def generar_matches():
                     mensaje = (
                         f"Existe una coincidencia {nivel.lower()}"
                         f" para una propiedad tipo {op1[3]}"
+                        f" de {op1[5]} habitaciones"
                         f" en {op1[4]}."
                     )    
                     
