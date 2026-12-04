@@ -112,7 +112,7 @@ def generar_matches():
                         "id_busca": op1[0],
                         "id_ofrece": op2[0],
                         "score": score,
-                        "nivel": nivel,
+                        # "nivel": nivel,
                         "razon": razon,
                         "busca": op1[1],
                         "vende": op2[1],
