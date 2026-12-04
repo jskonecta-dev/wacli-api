@@ -72,10 +72,12 @@ def generar_matches():
 
                     if not existe:
 
-                        razon = (
-                            f"{op1[3]} en {op1[4]} "
-                            f"con {op1[5]} habitasciones"
-                        )
+                        razones = []
+                        razones.append("cercanía geográfica")
+                        razones.append("tipo de inmueble similar")
+                        if op1[5] == op2[5]:
+                            razones.append("número de habitaciones similar")
+                        razon = "' ".join(razones)
                             
                         cur.execute("""
                             INSERT INTO matches
