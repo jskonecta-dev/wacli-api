@@ -75,8 +75,8 @@ def generar_matches():
                     razones = []
                     razones.append("cercanía geográfica")
                     razones.append("tipo de inmueble similar")
-                    if op1[5] == op2[5]:
-                        razones.append("número de habitaciones similar")
+                    if abs(op1[5] - op2[5]) <= 1:
+                        razones.append("cantidad de habitaciones compatible")
                     razon = ", ".join(razones)
                     
                     if not existe:
