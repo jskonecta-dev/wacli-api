@@ -105,7 +105,7 @@ def generar_matches():
                          razon   
                         ))
                         matches_creados += 1
-                    
+                    nivel = obtener_nivel(score)
                     mensaje = (
                         f"Existe una coincidencia {nivel.lower()}"
                         f"para una propiedad tipo {op1[3]} "
