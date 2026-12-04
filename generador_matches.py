@@ -114,7 +114,11 @@ def generar_matches():
     conn.commit()
     cur.close()
     conn.close()
-
+    resultado = sorted(
+        resultado,
+        key=lambda x: x["score"],
+        reverse = True
+    )
     return {
         "cantidad_matches": len(resultado),
         "matches_creados": matches_creados,
