@@ -141,5 +141,5 @@ def generar_matches():
     return {
         "cantidad_oportunidades": len(resultado),
         "nuevas_oportunidades": matches_creados,
-        "total_oportunidades": resultado
+        "detalle_oportunidades": resultado
     }
