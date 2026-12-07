@@ -30,6 +30,8 @@ def generar_matches():
         SELECT
             id,
             message_id,
+            chat_name,
+            sender_name,
             tipo,
             tipo_inmueble,
             ciudad,
@@ -48,14 +50,14 @@ def generar_matches():
 
             if op1[0] == op2[0]:
                 continue
-            if op1[2] == "BUSCO" and op2[2] in ["VENDO", "ALQUILO"]:
+            if op1[4] == "BUSCO" and op2[4] in ["VENDO", "ALQUILO"]:
                 score = 0
-                if op1[4] == op2[4]:
+                if op1[6] == op2[6]:
                     score += 50
-                if op1[3] == op2[3]:
+                if op1[5] == op2[5]:
                     score += 30
-                if op1[5] is not None and op2[5] is not None:
-                    diferencia = abs(op1[5] - op2[5])
+                if op1[7] is not None and op2[7] is not None:
+                    diferencia = abs(op1[7] - op2[7])
                     if diferencia == 0:
                         score += 20
                     elif diferencia == 1:
@@ -74,14 +76,14 @@ def generar_matches():
 
                     existe = cur.fetchone()
                     razones = []
-                    if op1[4] == op2[4]:
+                    if op1[6] == op2[6]:
                         razones.append("cercanía geográfica")
-                    if op1[3] == op2[3]:
+                    if op1[5] == op2[5]:
                         razones.append("tipo de inmueble similar")
                     if (
-                        op1[5] is not None and
-                        op2[5] is not None and
-                        abs(op1[5] - op2[5]) <= 1
+                        op1[7] is not None and
+                        op2[7] is not None and
+                        abs(op1[7] - op2[7]) <= 1
                     ):
                         razones.append("cantidad de habitaciones compatible")
                         
@@ -121,9 +123,13 @@ def generar_matches():
                         "mensaje": mensaje,
                         "busca": op1[1],
                         "vende": op2[1],
-                        "tipo_inmueble": op1[3],
-                        "ciudad": op1[4],
-                        "habitaciones": op1[5]
+                        "tipo_inmueble": op1[5],
+                        "ciudad": op1[6],
+                        "habitaciones": op1[7],
+                        "busca_nombre": op1[3],
+                        "busca_chat": op1[2],
+                        "ofrece_nombre": op2[3],
+                        "ofrece_chat": op2
                     })
     conn.commit()
     cur.close()
