@@ -125,8 +125,8 @@ def generar_matches():
                         )
                     
                     resultado.append({
-                        "score": score,
                         "nivel": nivel,
+                        "compatibilidad": f"{score}%",
                         "mensaje": mensaje
                     })
     conn.commit()
