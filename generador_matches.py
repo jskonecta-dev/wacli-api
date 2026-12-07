@@ -108,12 +108,20 @@ def generar_matches():
                         ))
                         matches_creados += 1
                     nivel = obtener_nivel(score)
-                    mensaje = (
-                        f"Existe una coincidencia {nivel.lower()}"
-                        f" para una propiedad {op1[5]}"
-                        f" de {op1[7]} habitaciones en {op1[6]}."
-                        f" La coincidencia se basa en {razon}."
-                    )    
+                    if op1[3] and op1[2] and op2[3] and op2[2]:
+                        mensaje = (
+                            f"En el grupo '{op2[2]}', {op2[3]} publicó una oferta "
+                            f"que podría interesar a {op1[3]} del grupo'op1[2]}'. "
+                            f" Se trata de una coincidencia {nivel.lower()} para una propiedad "
+                            f"{op1[5]} de {op1[7]} habitaciones en {op1[6]}. "
+                            f"La coincidencia se basa en {razon}."
+                        )
+                    else:
+                        mensaje = (
+                            f"Existe una coincidencia {nivel.lower()} "
+                            f"para una propiedad {op1[5]} "
+                            f"de {op[7] habitaciones en {op1[6]}. "
+                            f"La coincidencia se basa en {razon}."
                     
                     resultado.append({
                         "id_busca": op1[0],
