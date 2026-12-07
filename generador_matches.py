@@ -125,10 +125,10 @@ def generar_matches():
                         "tipo_inmueble": op1[5],
                         "ciudad": op1[6],
                         "habitaciones": op1[7],
-                        "busca_nombre": op1[2],
-                        "busca_chat": op1[3],
-                        "ofrece_nombre": op2[2],
-                        "ofrece_chat": op2[3]
+                        "busca_nombre": op1[3],
+                        "busca_chat": op1[2],
+                        "ofrece_nombre": op2[3],
+                        "ofrece_chat": op2[2]
                     })
     conn.commit()
     cur.close()
