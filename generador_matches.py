@@ -125,19 +125,8 @@ def generar_matches():
                         )
                     
                     resultado.append({
-                        # "id_busca": op1[0],
-                        # "id_ofrece": op2[0],
                         "score": score,
                         "mensaje": mensaje,
-                        # "busca": op1[1],
-                        # "vende": op2[1],
-                        # "tipo_inmueble": op1[5],
-                        # "ciudad": op1[6],
-                        # "habitaciones": op1[7],
-                        # "busca_nombre": op1[3],
-                        # "busca_chat": op1[2],
-                        # "ofrece_nombre": op2[3],
-                        # "ofrece_chat": op2[2]
                     })
     conn.commit()
     cur.close()
@@ -148,7 +137,7 @@ def generar_matches():
         reverse = True
     )
     return {
-        "cantidad_matches": len(resultado),
+        "cantidad_oportunidades": len(resultado),
         "matches_creados": matches_creados,
-        "matches": resultado
+        "oportunidades": resultado
     }
