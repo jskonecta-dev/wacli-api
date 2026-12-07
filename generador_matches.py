@@ -138,6 +138,9 @@ def generar_matches():
         key=lambda x: x["score"],
         reverse = True
     )
+    for item in resultado:
+        item.pop("score", None)
+        
     return {
         "cantidad_oportunidades": len(resultado),
         "nuevas_oportunidades": matches_creados,
