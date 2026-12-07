@@ -110,11 +110,11 @@ def generar_matches():
                     nivel = obtener_nivel(score)
                     if op1[3] and op1[2] and op2[3] and op2[2]:
                         mensaje = (
-                            f"{op2[3]} del grupo '{op2[2]}' publicó una propiedad que "
-                            f"podría interesar a {op1[3]} del grupo'{op1[2]}'. "
+                            f"{op2[3]} del grupo '{op2[2]}' publicó una propiedad "
+                            f"que podría interesar a {op1[3]} del grupo '{op1[2]}'. "
                             f"La coincidencia es {nivel.lower()} debido a {razon}. "
-                            f"Se trata de una propiedad tipo {op1[5]} de  "
-                            f"{op1[7]} habitaciones en {op1[6]}."
+                            f"Se trata de una propiedad tipo {op1[5]} "
+                            f"de {op1[7]} habitaciones en {op1[6]}."
                         )
                     else:
                         mensaje = (
