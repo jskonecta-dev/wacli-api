@@ -122,6 +122,7 @@ def generar_matches():
                             f"para una propiedad {op1[5]} "
                             f"de {op[7]} habitaciones en {op1[6]}. "
                             f"La coincidencia se basa en {razon}."
+                        )
                     
                     resultado.append({
                         "id_busca": op1[0],
