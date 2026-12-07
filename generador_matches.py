@@ -125,8 +125,8 @@ def generar_matches():
                         )
                     
                     resultado.append({
-                        "score": score,
-                        "mensaje": mensaje,
+                        "nivel": nivel,
+                        "mensaje": mensaje
                     })
     conn.commit()
     cur.close()
@@ -138,6 +138,6 @@ def generar_matches():
     )
     return {
         "cantidad_oportunidades": len(resultado),
-        "oportunidades_nuevas": matches_creados,
-        "oportunidades": resultado
+        "nuevas_oportunidades": matches_creados,
+        "total_oportunidades": resultado
     }
