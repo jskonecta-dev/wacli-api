@@ -51,7 +51,7 @@ def poblar_zonas():
     }
 
 def actualizar_coordenadas_oportunidades():
-    conn = get_connection()
+    conn = get_conn()
     cur = conn.cursor()
 
     cur.execute("""
