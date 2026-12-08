@@ -78,8 +78,22 @@ def generar_matches():
 
                     existe = cur.fetchone()
                     razones = []
-                    if op1[6] == op2[6]:
-                        razones.append("cercanía geográfica")
+                    # compatibilidad geográfica
+                    if (
+                        op1_lat and op1_lon and
+                        op2_lat and op2_lon
+                    ):
+                        distancia = distancia_km(
+                            op1_lat,
+                            op1_lon,
+                            op2_lat,
+                            op2_lon
+                        )
+                        if distancia <= 5:
+                            score += 50
+                            razones.append("cercanía geográfica")
+                        elif op1[6] == op2[6]:
+                           razones.append("cercanía geográfica")
                     if op1[5] == op2[5]:
                         razones.append("tipo de inmueble similar")
                     if (
