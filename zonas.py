@@ -1,8 +1,22 @@
 import psycopg2
 import os
 
+# -----------------------------
+# CONEXIÓN A NEON
+# -----------------------------
+def get_conn():
+    return psycopg2.connect(
+        host=os.getenv("PGHOST"),
+        database=os.getenv("PGDATABASE"),
+        user=os.getenv("PGUSER"),
+        password=os.getenv("PGPASSWORD"),
+        port=os.getenv("PGPORT"),
+        sslmode="require"
+    )
+
+
 def poblar_zonas():
-    conn = get_connection()
+    conn = get_conn()
     cur = conn.cursor()
 
     # Obtener zonas únicas de oportunidades
