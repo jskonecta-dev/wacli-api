@@ -50,6 +50,34 @@ def poblar_zonas():
         "zonas_insertadas": insertadas
     }
 
+def actualizar_coordenadas_oportunidades():
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        UPDATE oportunidades o
+        SET
+            latitud = z.latitud,
+            longitud = z.longitud
+        FROM zonas z
+        WHERE o.zona = z.nombre
+        AND (
+            o.latitud IS NULL
+            OR o.longitud IS NULL
+        )
+    """)
+
+    actualizadas = cur.rowcount
+
+    conn.commit()
+
+    return {
+        "oportunidades_actualizadas": actualizadas
+    }
+    
+
+
+
 
 def geocodificar_zonas():
     conn = get_conn()
