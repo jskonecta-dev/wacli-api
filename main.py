@@ -18,6 +18,7 @@ import csv
 import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
+from zonas import poblar_zonas
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -32,6 +33,12 @@ async def no_cache_middleware(request: Request, call_next):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+# -----------------------------
+# GET LATITUD Y LONGITUD DE ZONAS
+# -----------------------------
+@app.get("/poblar_zonas")
+def poblar_zonas_endpoint():
+    return poblar_zonas()
 # -----------------------------
 # CONEXIÓN A NEON
 # -----------------------------
