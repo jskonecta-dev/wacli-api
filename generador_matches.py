@@ -153,6 +153,7 @@ def generar_matches():
                         "distancia_km": round(distancia, 2),
                         "zona_busca": op1[6],
                         "zona_ofrece": op2[6],
+                        "score": score,
                         "nivel": nivel,
                         "compatibilidad": f"{score}%",
                         "mensaje": mensaje
