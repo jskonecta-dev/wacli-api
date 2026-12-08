@@ -55,16 +55,51 @@ def generar_matches():
                 continue
             if op1[4] == "BUSCO" and op2[4] in ["VENDO", "ALQUILO"]:
                 score = 0
-                if op1[6] == op2[6]:
-                    score += 50
+                razones = []
+                # GEOGRAFIA --------------------------------------
+                lat1 = op1[9]
+                lon1 = op1[10]
+                lat2 = op2[9]
+                lon2 = op2[10]
+                if (
+                    lat1 is not None and
+                    lon1 is not None and
+                    lat2 is not None and
+                    lon2 is not None
+                ):
+                    distancia = distancia_km(
+                        lat1,
+                        lon1,
+                        lat2,
+                        lon2
+                    )
+                    if distancia <= 5:
+                        score += 50
+                        razones.append("muy cerca geográficamente")
+                    elif distancia <= 15:
+                        score += 40
+                        razones.append("cercanía geográfica media")
+                    elif distancia <= 30:
+                        score += 25
+                        razones.append("razonablemente cerca")
+                else:
+                    if op1[6] == op2[6]:
+                        score += 50
+                        razones.append("misma ciudad")
+                # TIPO INMUEBLE ---------------------------------------------------
                 if op1[5] == op2[5]:
                     score += 30
+                    razones.append("tipo de inmueble similar")
+                # HABITACIONES ----------------------------------------------------
                 if op1[7] is not None and op2[7] is not None:
                     diferencia = abs(op1[7] - op2[7])
                     if diferencia == 0:
                         score += 20
+                        razones.append("cantidad de habitaciones compatible")
                     elif diferencia == 1:
                         score += 10
+                        razones.append("cantidad de habitaciones compatible")
+                # --------------------------------------------------------
                 if score >= 50:
                     cur.execute("""
                         SELECT id
@@ -76,54 +111,8 @@ def generar_matches():
                         op1[0],
                         op2[0]
                     ))
-
                     existe = cur.fetchone()
-                    razones = []
-                    # compatibilidad geográfica real
-                    lat1 = op1[9]
-                    lon1 = op1[10]
-                    lat2 = op2[9]
-                    lon2 = op2[10]
-                    if (
-                        lat1 and lon1 and
-                        lat2 and lon2
-                    ):
-                        distancia = distancia_km(
-                            lat1,
-                            lon1,
-                            lat2,
-                            lon2
-                        )
-                        if distancia <= 5:
-                            score += 50
-                            razones.append("muy cerca geográficamente")
-                        elif distancia <= 15:
-                            score += 40
-                            razones.append("cercanía geográfica media")
-                        elif distancia <= 30:
-                            score += 25
-                            razones.append("razonablemente cerca")
-                        elif distancia <= 50:
-                            score += 10
-                            razones.append("misma ciudad")
-                    else:
-                        # respaldo por compatibilidad
-                        if op1[6] == op2[6]:
-                            score += 50
-                            razones.append("misma ciudad")
-                    
-                    
-                    if op1[5] == op2[5]:
-                        razones.append("tipo de inmueble similar")
-                    if (
-                        op1[7] is not None and
-                        op2[7] is not None and
-                        abs(op1[7] - op2[7]) <= 1
-                    ):
-                        razones.append("cantidad de habitaciones compatible")
-                        
                     razon = ", ".join(razones)
-                    
                     if not existe:
                         cur.execute("""
                             INSERT INTO matches
@@ -142,6 +131,7 @@ def generar_matches():
                          razon   
                         ))
                         matches_creados += 1
+                    score = min(score, 100)
                     nivel = obtener_nivel(score)
                     if op1[3] and op1[2] and op2[3] and op2[2]:
                         mensaje = (
@@ -158,7 +148,6 @@ def generar_matches():
                             f"de {op1[7]} habitaciones en {op1[6]}. "
                             f"La coincidencia se basa en {razon}."
                         )
-                    
                     resultado.append({
                         "score": score,
                         "nivel": nivel,
