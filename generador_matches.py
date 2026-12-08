@@ -79,6 +79,10 @@ def generar_matches():
                     existe = cur.fetchone()
                     razones = []
                     # compatibilidad geográfica
+                    op1_lat = 0
+                    op1_lon = 0
+                    op2_lat = 0
+                    op2_lon = 0
                     if (
                         op1_lat and op1_lon and
                         op2_lat and op2_lon
