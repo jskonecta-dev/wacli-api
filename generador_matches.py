@@ -36,7 +36,9 @@ def generar_matches():
             tipo_inmueble,
             ciudad,
             habitaciones,
-            monto
+            monto,
+            latitud,
+            longitud
         FROM oportunidades
     """)
 
