@@ -18,7 +18,7 @@ import csv
 import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
-from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades
+from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -46,6 +46,15 @@ def poblar_zonas_endpoint():
 @app.get("/actualizar_coordenadas")
 def actualizar_coordenadas_endpoint():
     return actualizar_coordenadas_oportunidades()
+@app.get("/test_distancia")
+def test_distancia():
+    distancia = distancia_km(
+        25.8195, -80.3553,   # Doral
+        26.1004, -80.3998    # Weston
+    )
+    return {
+        "distancia_km": round(distancia, 2)
+    }
 # -----------------------------
 # CONEXIÓN A NEON
 # -----------------------------
