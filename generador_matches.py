@@ -148,13 +148,15 @@ def generar_matches():
                             f"de {op1[7]} habitaciones en {op1[6]}. "
                             f"La coincidencia se basa en {razon}."
                         )
-                    resultado.append({
-                        "score": score,
-                        "distancia_km": round(distancia, 2),
-                        "nivel": nivel,
-                        "compatibilidad": f"{score}%",
-                        "mensaje": mensaje
-                    })
+                    
+                   resultado.append({
+                    "distancia_km": round(distancia, 2),
+                    "zona_busca": op1[6],
+                    "zona_ofrece": op2[6],
+                    "nivel": nivel,
+                    "compatibilidad": f"{score}%",
+                    "mensaje": mensaje
+                })
     conn.commit()
     cur.close()
     conn.close()
