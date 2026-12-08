@@ -1,5 +1,6 @@
 import psycopg2
 import os
+from zonas import distancia_km
 
 def obtener_nivel(score):
     if score >= 95:
