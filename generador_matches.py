@@ -78,14 +78,14 @@ def generar_matches():
                         razones.append("muy cerca geográficamente")
                     elif distancia <= 15:
                         score += 40
-                        razones.append("cercanía geográfica media")
+                        razones.append("en una zona cercana")
                     elif distancia <= 30:
                         score += 25
-                        razones.append("razonablemente cerca")
+                        razones.append("en una zona relativamente cercana")
                 else:
                     if op1[6] == op2[6]:
                         score += 50
-                        razones.append("misma ciudad")
+                        razones.append("dentro de la misma área metropolitana")
                 # TIPO INMUEBLE ---------------------------------------------------
                 if op1[5] == op2[5]:
                     score += 30
@@ -150,6 +150,7 @@ def generar_matches():
                         )
                     resultado.append({
                         "score": score,
+                        "distancia_km": round(distancia, 2),
                         "nivel": nivel,
                         "compatibilidad": f"{score}%",
                         "mensaje": mensaje
