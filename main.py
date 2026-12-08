@@ -18,7 +18,7 @@ import csv
 import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
-from zonas import poblar_zonas, geocodificar_zonas
+from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -40,10 +40,12 @@ async def no_cache_middleware(request: Request, call_next):
 @app.get("/geocodificar_zonas")
 def geocodificar_zonas_endpoint():
     return geocodificar_zonas()
-
 @app.get("/poblar_zonas")
 def poblar_zonas_endpoint():
     return poblar_zonas()
+@app.get("/actualizar_coordenadas")
+def actualizar_coordenadas_endpoint():
+    return actualizar_coordenadas_oportunidades()
 # -----------------------------
 # CONEXIÓN A NEON
 # -----------------------------
