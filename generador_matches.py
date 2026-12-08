@@ -78,26 +78,40 @@ def generar_matches():
 
                     existe = cur.fetchone()
                     razones = []
-                    # compatibilidad geográfica
-                    op1_lat = 0
-                    op1_lon = 0
-                    op2_lat = 0
-                    op2_lon = 0
+                    # compatibilidad geográfica real
+                    lat1 = op1[9]
+                    lon1 = op1[10]
+                    lat2 = op2[9]
+                    lon2 = op2[10]
                     if (
-                        op1_lat and op1_lon and
-                        op2_lat and op2_lon
+                        lat1 and lon1 and
+                        lat2 and lon2
                     ):
                         distancia = distancia_km(
-                            op1_lat,
-                            op1_lon,
-                            op2_lat,
-                            op2_lon
+                            lat1,
+                            lon1,
+                            lat2,
+                            lon2
                         )
                         if distancia <= 5:
                             score += 50
-                            razones.append("cercanía geográfica")
-                        elif op1[6] == op2[6]:
-                           razones.append("cercanía geográfica")
+                            razones.append("muy cerca geográficamente")
+                        elif distancia <= 15:
+                            score += 40
+                            razones.append("cercanía geográfica media")
+                        elif distancia <= 30:
+                            score += 25
+                            razones.append("razonablemente cerca")
+                        elif distancia <= 50:
+                            score += 10
+                            razones.append("misma ciudad")
+                    else:
+                        # respaldo por compatibilidad
+                        if op1[6] == op2[6]:
+                            score += 50
+                            razones.append("misma ciudad")
+                    
+                    
                     if op1[5] == op2[5]:
                         razones.append("tipo de inmueble similar")
                     if (
