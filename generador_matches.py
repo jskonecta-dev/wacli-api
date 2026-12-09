@@ -116,6 +116,8 @@ def generar_matches():
                         op2[0]
                     ))
                     existe = cur.fetchone()
+                    if existe:
+                        match_id = existe[0]
                     razon = ", ".join(razones)
                     if not razon:
                         razon = "criterios básicos de compatibilidad"
@@ -129,6 +131,7 @@ def generar_matches():
                                 razon
                             )
                             VALUES (%s, %s, %s, %s)
+                            RETURNING id
                         """,
                         (
                          op1[0],
@@ -136,6 +139,7 @@ def generar_matches():
                          score,
                          razon   
                         ))
+                        match_id = cur.fetchone()[0]
                         matches_creados += 1
                     score = min(score, 100)
                     nivel = obtener_nivel(score)
