@@ -19,7 +19,7 @@ import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km
-from matches import cerrar_match
+from matches import cerrar_match, descartar_match
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
