@@ -95,10 +95,10 @@ def generar_matches():
                     diferencia = abs(op1[7] - op2[7])
                     if diferencia == 0:
                         score += 20
-                        razones.append("cantidad de habitaciones compatible")
+                        razones.append("misma cantidad de habitaciones")
                     elif diferencia == 1:
                         score += 10
-                        razones.append("cantidad de habitaciones compatible")
+                        razones.append("diferencia de 1 habitación nada mas")
                 # --------------------------------------------------------
                 if score >= 0:
                     cur.execute("""
