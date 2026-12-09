@@ -19,6 +19,7 @@ import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km
+from matches import cerrar_match
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -114,6 +115,20 @@ def es_pago_movil(texto: str):
 @app.get("/debug_matches")
 def debug_matches():
     return generar_matches()
+# -----------------------------
+# CERRAR MATCH
+# -----------------------------
+@app.get("/cerrar_match")
+def cerrar_match_endpoint(
+    id_match: int,
+    tipo_cierre: str,
+    monto_cierre: float
+):
+    return cerrar_match(
+        id_match,
+        tipo_cierre,
+        monto_cierre
+    )
 # -----------------------------
 # OCR REAL PARA COMPROBANTES
 # -----------------------------
