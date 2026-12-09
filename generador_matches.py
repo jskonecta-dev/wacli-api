@@ -57,6 +57,7 @@ def generar_matches():
                 score = 0
                 razones = []
                 # GEOGRAFIA --------------------------------------
+                distancia = None
                 lat1 = op1[9]
                 lon1 = op1[10]
                 lat2 = op2[9]
@@ -82,6 +83,9 @@ def generar_matches():
                     elif distancia <= 30:
                         score += 25
                         razones.append("en una zona relativamente cercana")
+                    elif distancia <= 50:
+                        score += 10
+                        razones.append("dentro de la misma área metropolitana")
                 else:
                     if op1[6] == op2[6]:
                         score += 50
@@ -98,9 +102,9 @@ def generar_matches():
                         razones.append("misma cantidad de habitaciones")
                     elif diferencia == 1:
                         score += 10
-                        razones.append("diferencia de 1 habitación nada mas")
+                        razones.append("cantidad compatible de habitaciones")
                 # --------------------------------------------------------
-                if score >= 0:
+                if score >= 50:
                     cur.execute("""
                         SELECT id
                         FROM matches
@@ -113,6 +117,8 @@ def generar_matches():
                     ))
                     existe = cur.fetchone()
                     razon = ", ".join(razones)
+                    if not razon:
+                        razon = "criterios básicos de compatibilidad"
                     if not existe:
                         cur.execute("""
                             INSERT INTO matches
@@ -150,9 +156,6 @@ def generar_matches():
                         )
                     
                     resultado.append({
-                        "distancia_km": round(distancia, 2),
-                        "zona_busca": op1[6],
-                        "zona_ofrece": op2[6],
                         "score": score,
                         "nivel": nivel,
                         "compatibilidad": f"{score}%",
