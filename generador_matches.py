@@ -100,7 +100,7 @@ def generar_matches():
                         score += 10
                         razones.append("cantidad de habitaciones compatible")
                 # --------------------------------------------------------
-                if score >= 50:
+                if score >= 0:
                     cur.execute("""
                         SELECT id
                         FROM matches
