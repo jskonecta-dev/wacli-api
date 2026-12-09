@@ -76,7 +76,7 @@ def generar_matches():
                     )
                     if distancia <= 5:
                         score += 50
-                        razones.append("muy cerca geográficamente")
+                        razones.append("ubicación muy cercana")
                     elif distancia <= 15:
                         score += 40
                         razones.append("en una zona cercana")
