@@ -156,6 +156,7 @@ def generar_matches():
                         )
                     
                     resultado.append({
+                        "id_match":match_id,
                         "score": score,
                         "nivel": nivel,
                         "compatibilidad": f"{score}%",
