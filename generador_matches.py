@@ -147,16 +147,18 @@ def generar_matches():
                                 oportunidad_a,
                                 oportunidad_b,
                                 score,
+                                nivel,
                                 razon,
                                 mensaje
                             )
-                            VALUES (%s, %s, %s, %s, %s)
+                            VALUES (%s, %s, %s, %s, %s, %s)
                             RETURNING id
                         """,
                         (
                          op1[0],
                          op2[0],
                          score,
+                         nivel,
                          razon,
                          mensaje
                         ))
