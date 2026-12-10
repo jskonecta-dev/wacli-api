@@ -5,3 +5,4 @@ numpy
 psycopg2-binary
 Pillow
 python-multipart
+requests
