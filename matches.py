@@ -37,7 +37,7 @@ def consultar_oportunidades():
         oportunidades.append({
             "id_match": fila[0],
             "nivel": fila[1],
-            "mensaje": fila[3]
+            "mensaje": fila[3],
             "busca_nombre": fila[4],
             "busca_grupo": fila[5],
             "ofrece_nombre": fila[6],
