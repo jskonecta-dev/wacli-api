@@ -185,7 +185,7 @@ def generar_matches():
     for item in resultado:
         item.pop("score", None)
     return {
-        "cantidad_oportunidades": len(resultado),
+        # "cantidad_oportunidades": len(resultado),
         "nuevas_oportunidades": matches_creados,
         # "detalle_oportunidades": resultado
     }
