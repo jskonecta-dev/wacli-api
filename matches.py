@@ -20,7 +20,13 @@ def consultar_oportunidades():
             id,
             nivel,
             score,
-            mensaje
+            mensaje,
+            busca_nombre,
+            busca_grupo,
+            ofrece_nombre,
+            ofrece_grupo,
+            tipo_inmueble,
+            tipo_operacion
         FROM matches
         WHERE estado = 'NUEVA'
         ORDER BY score DESC;
@@ -32,6 +38,12 @@ def consultar_oportunidades():
             "id_match": fila[0],
             "nivel": fila[1],
             "mensaje": fila[3]
+            "busca_nombre": fila[4],
+            "busca_grupo": fila[5],
+            "ofrece_nombre": fila[6],
+            "ofrece_grupo": fila[7],
+            "tipo_inmueble": fila[8],
+            "tipo_operacion": fila[9]
         })
     cur.close()
     conn.close()
