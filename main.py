@@ -19,7 +19,7 @@ import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km
-from matches import cerrar_match, descartar_match
+from matches import cerrar_match, descartar_match, consultar_oportunidades
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -34,7 +34,12 @@ async def no_cache_middleware(request: Request, call_next):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
-
+# -----------------------------
+# CONSULTAR OPORTUNIDADES EN MATCHES
+# -----------------------------
+@app.get("/consultar_oportunidades")
+def consultar_oportunidades_endpoint():
+    return consultar_oportunidades()
 # -----------------------------
 # GET LATITUD Y LONGITUD DE ZONAS
 # -----------------------------
