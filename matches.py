@@ -31,7 +31,7 @@ def consultar_oportunidades():
         oportunidades.append({
             "id_match": fila[0],
             "nivel": fila[1],
-            "mensaje": fila[2]
+            "mensaje": fila[3]
         })
     cur.close()
     conn.close()
