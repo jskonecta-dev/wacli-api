@@ -1,7 +1,6 @@
 import psycopg2
 import os
 from zonas import distancia_km
-
 def obtener_nivel(score):
     if score >= 95:
         return "MUY ALTA"
@@ -13,9 +12,7 @@ def obtener_nivel(score):
         return "POSIBLE"
     else:
         return "BAJA"
-
 def generar_matches():
-
     conn = psycopg2.connect(
         host=os.getenv("PGHOST"),
         database=os.getenv("PGDATABASE"),
@@ -24,9 +21,7 @@ def generar_matches():
         port=os.getenv("PGPORT"),
         sslmode="require"
     )
-
     cur = conn.cursor()
-
     cur.execute("""
         SELECT
             id,
@@ -42,15 +37,11 @@ def generar_matches():
             longitud
         FROM oportunidades
     """)
-
     oportunidades = cur.fetchall()
-
     resultado = []
     matches_creados = 0
-
     for op1 in oportunidades:
         for op2 in oportunidades:
-
             if op1[0] == op2[0]:
                 continue
             if op1[4] == "BUSCO" and op2[4] in ["VENDO", "ALQUILO"]:
@@ -193,9 +184,8 @@ def generar_matches():
     )
     for item in resultado:
         item.pop("score", None)
-        
     return {
         "cantidad_oportunidades": len(resultado),
         "nuevas_oportunidades": matches_creados,
-        "detalle_oportunidades": resultado
+        # "detalle_oportunidades": resultado
     }
