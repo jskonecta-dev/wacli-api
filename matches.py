@@ -25,7 +25,7 @@ def consultar_oportunidades():
         WHERE estado = 'NUEVA'
         ORDER BY score DESC;
     """,)
-    filas = cur.fetall()
+    filas = cur.fetchall()
     oportunidades = []
     for fila in filas:
         oportunidades.append({
