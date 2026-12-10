@@ -146,17 +146,29 @@ def generar_matches():
                             (
                                 oportunidad_a,
                                 oportunidad_b,
+                                busca_nombre,
+                                busca_grupo,
+                                ofrece_nombre,
+                                ofrece_grupo,
+                                tipo_inmueble,
+                                tipo_operacion,
                                 score,
                                 nivel,
                                 razon,
                                 mensaje
                             )
-                            VALUES (%s, %s, %s, %s, %s, %s)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                             RETURNING id
                         """,
                         (
                          op1[0],
                          op2[0],
+                         op1[3],
+                         op1[2],
+                         op2[3],
+                         op2[2],
+                         op1[5],
+                         op2[4],
                          score,
                          nivel,
                          razon,
