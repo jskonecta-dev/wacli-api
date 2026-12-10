@@ -12,7 +12,33 @@ def get_connection():
         sslmode="require"
     )
 
-
+def consultar_oportunidades():
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT
+            id,
+            nivel,
+            score,
+            mensaje
+        FROM matches
+        WHERE estado = 'NUEVA'
+        ORDER BY score DESC;
+    """,)
+    filas = cur.fetall()
+    oportunidades = []
+    for fila in filas:
+        oportunidades.append({
+            "id_match": fila[0],
+            "nivel": fila[1],
+            "mensaje": fila[2]
+        })
+    cur.close()
+    conn.close()
+    return {
+        "cantidad_oportunidades": len(oportunidades),
+        "detalle_oportunidades": oportunidades
+    }
 def cerrar_match(
     id_match,
     tipo_cierre,
