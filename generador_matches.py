@@ -121,26 +121,6 @@ def generar_matches():
                     razon = ", ".join(razones)
                     if not razon:
                         razon = "criterios básicos de compatibilidad"
-                    if not existe:
-                        cur.execute("""
-                            INSERT INTO matches
-                            (
-                                oportunidad_a,
-                                oportunidad_b,
-                                score,
-                                razon
-                            )
-                            VALUES (%s, %s, %s, %s)
-                            RETURNING id
-                        """,
-                        (
-                         op1[0],
-                         op2[0],
-                         score,
-                         razon   
-                        ))
-                        match_id = cur.fetchone()[0]
-                        matches_creados += 1
                     score = min(score, 100)
                     nivel = obtener_nivel(score)
                     if op1[3] and op1[2] and op2[3] and op2[2]:
@@ -158,7 +138,30 @@ def generar_matches():
                             f"de {op1[7]} habitaciones en {op1[6]}. "
                             f"La coincidencia se basa en {razon}."
                         )
-                    
+                    if existe:
+                        match_id = existe[0]
+                    else:
+                        cur.execute("""
+                            INSERT INTO matches
+                            (
+                                oportunidad_a,
+                                oportunidad_b,
+                                score,
+                                razon,
+                                mensaje
+                            )
+                            VALUES (%s, %s, %s, %s, %s)
+                            RETURNING id
+                        """,
+                        (
+                         op1[0],
+                         op2[0],
+                         score,
+                         razon,
+                         mensaje
+                        ))
+                        match_id = cur.fetchone()[0]
+                        matches_creados += 1
                     resultado.append({
                         "id_match": match_id,
                         "score": score,
