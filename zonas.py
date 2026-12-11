@@ -67,6 +67,8 @@ def geocodificar_zonas():
             ))
 
             actualizadas += 1
+            print("BUSCANDO:", nombre)
+            print("REFERENCIA:", referencia
 
     conn.commit()
 
