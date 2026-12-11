@@ -142,33 +142,6 @@ def actualizar_coordenadas_oportunidades():
     return {
         "oportunidades_actualizadas": actualizadas
     }
-  
-def geocodificar_zonas():
-    conn = get_conn()
-    cur = conn.cursor()
-
-    coordenadas = {
-        "Doral": (25.8195, -80.3553),
-        "Weston": (26.1004, -80.3998)
-    }
-
-    actualizadas = 0
-
-    for nombre, (lat, lon) in coordenadas.items():
-        cur.execute("""
-            UPDATE zonas
-            SET latitud = %s,
-                longitud = %s
-            WHERE nombre = %s
-        """, (lat, lon, nombre))
-
-        actualizadas += cur.rowcount
-
-    conn.commit()
-
-    return {
-        "zonas_actualizadas": actualizadas
-    }
 
 def distancia_km(lat1, lon1, lat2, lon2):
     R = 6371.0
