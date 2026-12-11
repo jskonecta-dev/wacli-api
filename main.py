@@ -18,7 +18,7 @@ import csv
 import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
-from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km
+from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas
 from matches import cerrar_match, descartar_match, consultar_oportunidades
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -96,6 +96,12 @@ def reparar_utf8(texto):
     except:
         pass
     return texto
+# -----------------------------
+# GEOCODIFICAR ZONAS ENDPOINT
+# -----------------------------
+@app.get("/geocodificar_zonas")
+def geocodificar_zonas_endpoint():
+    return geocodificar_zonas()
 # -----------------------------
 # DETECTAR PAGO MÓVIL (TEXTO)
 # -----------------------------
