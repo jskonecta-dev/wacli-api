@@ -37,7 +37,7 @@ def geocodificar_zonas():
 
     for zona_id, nombre in zonas:
         print("BUSCANDO:", nombre)
-        print("REFERENCIA:", referencia)
+        
 
         cur.execute("""
             SELECT
@@ -49,6 +49,7 @@ def geocodificar_zonas():
         (nombre,))
 
         referencia = cur.fetchone()
+        print("REFERENCIA:", referencia)
 
         if referencia:
 
