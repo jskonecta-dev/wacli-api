@@ -97,12 +97,6 @@ def reparar_utf8(texto):
         pass
     return texto
 # -----------------------------
-# GEOCODIFICAR ZONAS ENDPOINT
-# -----------------------------
-@app.get("/geocodificar_zonas")
-def geocodificar_zonas_endpoint():
-    return geocodificar_zonas()
-# -----------------------------
 # DETECTAR PAGO MÓVIL (TEXTO)
 # -----------------------------
 def es_pago_movil(texto: str):
@@ -575,7 +569,7 @@ def crear_tabla():
 # BÚSQUEDA SEMÁNTICA
 # -----------------------------
 @app.get("/buscar_semantico")
-def buscar_semantico(q: str, k: int = 5):
+def buscar_semantico(q: str, k: int = 10):
     try:
         query_emb = client.embeddings.create(
             model="text-embedding-3-small",
