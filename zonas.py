@@ -36,6 +36,8 @@ def geocodificar_zonas():
     actualizadas = 0
 
     for zona_id, nombre in zonas:
+        print("BUSCANDO:", nombre)
+        print("REFERENCIA:", referencia)
 
         cur.execute("""
             SELECT
@@ -67,8 +69,6 @@ def geocodificar_zonas():
             ))
 
             actualizadas += 1
-            print("BUSCANDO:", nombre)
-            print("REFERENCIA:", referencia
 
     conn.commit()
 
