@@ -19,7 +19,7 @@ def get_conn():
 # -----------------------------
 def geocodificar_zonas():
 
-    conn = get_connection()
+    conn = get_conn()
     cur = conn.cursor()
 
     cur.execute("""
