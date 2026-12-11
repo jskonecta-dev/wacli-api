@@ -14,8 +14,72 @@ def get_conn():
         port=os.getenv("PGPORT"),
         sslmode="require"
     )
+# -----------------------------
+# GEOCODIFICAR ZONAS
+# -----------------------------
+def geocodificar_zonas():
 
+    conn = get_connection()
+    cur = conn.cursor()
 
+    cur.execute("""
+        SELECT
+            z.id,
+            z.nombre
+        FROM zonas z
+        WHERE z.latitud IS NULL
+           OR z.longitud IS NULL
+    """)
+
+    zonas = cur.fetchall()
+
+    actualizadas = 0
+
+    for zona_id, nombre in zonas:
+
+        cur.execute("""
+            SELECT
+                latitud,
+                longitud
+            FROM zonas_referencia
+            WHERE LOWER(nombre) = LOWER(%s)
+        """,
+        (nombre,))
+
+        referencia = cur.fetchone()
+
+        if referencia:
+
+            latitud = referencia[0]
+            longitud = referencia[1]
+
+            cur.execute("""
+                UPDATE zonas
+                SET
+                    latitud = %s,
+                    longitud = %s
+                WHERE id = %s
+            """,
+            (
+                latitud,
+                longitud,
+                zona_id
+            ))
+
+            actualizadas += 1
+
+    conn.commit()
+
+    cur.close()
+    conn.close()
+
+    return {
+        "zonas_encontradas": len(zonas),
+        "zonas_actualizadas": actualizadas
+    }
+# -----------------------------
+# POBLAR ZONAS
+# -----------------------------
 def poblar_zonas():
     conn = get_conn()
     cur = conn.cursor()
