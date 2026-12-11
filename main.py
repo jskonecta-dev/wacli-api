@@ -20,6 +20,7 @@ from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas
 from matches import cerrar_match, descartar_match, consultar_oportunidades
+from pipeline import actualizar_oportunidades
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -114,6 +115,12 @@ def es_pago_movil(texto: str):
         "servicios", "ahí va", "ahi va"
     ]
     return any(c in texto for c in claves)
+# -----------------------------
+# actualizar oportunidades
+# -----------------------------
+@app.get("/actualizar_oportunidades")
+def actualizar_oportunidades_endpoint():
+    return actualizar_oportunidades()
 # -----------------------------
 # generar matches
 # -----------------------------
