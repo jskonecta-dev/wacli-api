@@ -18,7 +18,7 @@ import csv
 import io
 from analizador_i2 import ejecutar_analizador
 from generador_matches import generar_matches
-from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas
+from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas, actualizar_zonas_referencia
 from matches import cerrar_match, descartar_match, consultar_oportunidades
 from pipeline import actualizar_oportunidades
 
@@ -115,6 +115,12 @@ def es_pago_movil(texto: str):
         "servicios", "ahí va", "ahi va"
     ]
     return any(c in texto for c in claves)
+# -----------------------------
+# actualizar_zonas_referencia
+# -----------------------------
+@app.get("/actualizar_zonas_referencia")
+def actualizar_zonas_referencia_endpoint():
+    return actualizar_zonas_referencia()
 # -----------------------------
 # actualizar oportunidades
 # -----------------------------
