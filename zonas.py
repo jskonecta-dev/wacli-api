@@ -1,6 +1,7 @@
 import psycopg2
 import os
 from math import radians, sin, cos, sqrt, atan2
+import requests
 
 # -----------------------------
 # CONEXIÓN A NEON
@@ -164,7 +165,101 @@ def distancia_km(lat1, lon1, lat2, lon2):
     c = 2 * atan2(sqrt(a), sqrt(1 - a))
 
     return R * c
+# -----------------------
+# consultar Nominatim para nuevas coordenadas
+#------------------------
+def actualizar_zonas_referencia():
+    conn = get_conn()
+    cur = conn.cursor()
 
+    cur.execute("""
+        SELECT
+            id,
+            nombre
+        FROM zonas_referencia
+        WHERE latitud IS NULL
+           OR longitud IS NULL
+    """)
+
+    zonas = cur.fetchall()
+
+    actualizadas = 0
+
+    headers = {
+        "User-Agent": "buscador-inmobiliario/1.0"
+    }
+
+    for zona_id, nombre in zonas:
+
+        try:
+
+            print("BUSCANDO:", nombre)
+
+            respuesta = requests.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={
+                    "q": f"{nombre}, Caracas, Venezuela",
+                    "format": "json",
+                    "limit": 1
+                },
+                headers=headers,
+                timeout=10
+            )
+
+            datos = respuesta.json()
+
+            print("RESPUESTA:", datos)
+
+            if len(datos) > 0:
+
+                latitud = float(datos[0]["lat"])
+                longitud = float(datos[0]["lon"])
+
+                cur.execute("""
+                    UPDATE zonas_referencia
+                    SET
+                        latitud = %s,
+                        longitud = %s
+                    WHERE id = %s
+                """,
+                (
+                    latitud,
+                    longitud,
+                    zona_id
+                ))
+
+                actualizadas += 1
+
+                print(
+                    "ACTUALIZADA:",
+                    nombre,
+                    latitud,
+                    longitud
+                )
+
+            else:
+
+                print(
+                    "SIN RESULTADO:",
+                    nombre
+                )
+
+        except Exception as e:
+
+            print(
+                "ERROR EN",
+                nombre,
+                str(e)
+            )
+
+    conn.commit()
+
+    cur.close()
+    conn.close()
+
+    return {
+        "zonas_actualizadas": actualizadas
+    }
 
 
 
