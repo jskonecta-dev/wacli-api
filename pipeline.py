@@ -2,7 +2,8 @@ from analizador_i2 import ejecutar_analizador
 from zonas import (
     poblar_zonas,
     geocodificar_zonas,
-    actualizar_coordenadas_oportunidades
+    actualizar_coordenadas_oportunidades,
+    actualizar_zonas_referencia
 )
 from generador_matches import generar_matches
 
@@ -24,6 +25,7 @@ def actualizar_oportunidades():
     return {
         "analizador": resultado_analizador,
         "zonas": resultado_zonas,
+        "coordenadas": actualizar_coordenadas,
         "geocodificacion": resultado_geocodificacion,
         "coordenadas": resultado_coordenadas,
         "matches": {
