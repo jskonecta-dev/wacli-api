@@ -13,6 +13,8 @@ def actualizar_oportunidades():
 
     resultado_zonas = poblar_zonas()
 
+    actualizar_coordenadas = actualizar_zonas_referencia()
+
     resultado_geocodificacion = geocodificar_zonas()
 
     resultado_coordenadas = actualizar_coordenadas_oportunidades()
