@@ -48,10 +48,14 @@ def ejecutar_analizador():
             message_id,
             text
         FROM messages
+        WHERE chat_name IN (
+            SELECT nombre_chat
+            FROM chats_inmobiliarios
+        )
         ORDER BY message_id DESC
         LIMIT 20
     """)
-
+   
     mensajes = cur.fetchall()
 
     resultado = []
