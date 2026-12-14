@@ -759,12 +759,12 @@ async def guardar_chats_inmobiliarios(request: Request):
         conn = get_conn()
         cur = conn.cursor()
         chats = data.get("chats", [])
-        cur.execute("DELETE FROM chats_inmobiliarios")
         for chat in chats:
             cur.execute(
                 """
                 INSERT INTO chats_inmobiliarios (nombre_chat)
                 VALUES (%s)
+                ON CONFLICT (nombre_chat) DO NOTHING
                 """,
                 (chat,)
             )
