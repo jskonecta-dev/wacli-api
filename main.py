@@ -785,7 +785,7 @@ def cambiar_estado_match(data: dict = Body(...)):
         id_match = data.get("id_match")
         estado = data.get("estado")
 
-        conn = get_connection()
+        conn = get_conn()
         cur = conn.cursor()
 
         cur.execute("""
