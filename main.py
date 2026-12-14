@@ -815,7 +815,7 @@ def cambiar_estado_match(data: dict = Body(...)):
 @app.get("/estadisticas_matches")
 def estadisticas_matches():
     try:
-        conn = get_connection()
+        conn = get_conn()
         cur = conn.cursor()
 
         # Estados
