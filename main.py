@@ -910,4 +910,29 @@ def estadisticas_matches():
 
     except Exception as e:
         return {"error": str(e)}
+#------------------------------------------
+#consultar chats inmobiliarios
+#------------------------------------------
+@app.get("/consultar_chats_inmobiliarios")
+def consultar_chats_inmobiliarios():
 
+    conn = get_conn()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT nombre_chat
+        FROM chats_inmobiliarios
+        ORDER BY nombre_chat
+    """)
+
+    filas = cur.fetchall()
+
+    chats = [fila[0] for fila in filas]
+
+    cur.close()
+    conn.close()
+
+    return {
+        "cantidad": len(chats),
+        "chats": chats
+    }
