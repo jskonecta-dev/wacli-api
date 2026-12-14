@@ -37,11 +37,13 @@ async def no_cache_middleware(request: Request, call_next):
     response.headers["Expires"] = "0"
     return response
 # -----------------------------
-# CONSULTAR OPORTUNIDADES EN MATCHES
+# CONSULTAR OPORTUNIDADES EN MATCHES y con filtros
 # -----------------------------
 @app.get("/consultar_oportunidades")
-def consultar_oportunidades_endpoint():
-    return consultar_oportunidades()
+def endpoint_consultar_oportunidades(
+    nivel: str = Query(None)
+):
+    return consultar_oportunidades(nivel)
 # -----------------------------
 # GET LATITUD Y LONGITUD DE ZONAS
 # -----------------------------
