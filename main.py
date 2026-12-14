@@ -21,6 +21,7 @@ from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas, actualizar_zonas_referencia
 from matches import cerrar_match, descartar_match, consultar_oportunidades
 from pipeline import actualizar_oportunidades
+import json
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -749,14 +750,14 @@ def debug_tablas():
 # guardar chats inmobiliarios
 #-----------------------------------------
 @app.post("/guardar_chats_inmobiliarios")
-async def guardar_chats_inmobiliarios(data: dict = Body(...)):
+async def guardar_chats_inmobiliarios(request: Request):
     try:
+        body = await request.body()
+        data = json.loads(body.decode())
         conn = get_conn()
         cur = conn.cursor()
         chats = data.get("chats", [])
-        # Limpiar selección anterior
         cur.execute("DELETE FROM chats_inmobiliarios")
-        # Insertar nuevos chats
         for chat in chats:
             cur.execute(
                 """
@@ -773,7 +774,6 @@ async def guardar_chats_inmobiliarios(data: dict = Body(...)):
         }
     except Exception as e:
         return {"error": str(e)}
-    
     
 
 
