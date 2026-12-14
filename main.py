@@ -745,7 +745,34 @@ def debug_tablas():
         return {"tablas": tablas}
     except Exception as e:
         return {"error": str(e)}
-
+#-----------------------------------------
+# guardar chats inmobiliarios
+#-----------------------------------------
+@app.post("/guardar_chats_inmobiliarios")
+async def guardar_chats_inmobiliarios(data: dict = Body(...)):
+    try:
+        conn = get_conn()
+        cur = conn.cursor()
+        chats = data.get("chats", [])
+        # Limpiar selección anterior
+        cur.execute("DELETE FROM chats_inmobiliarios")
+        # Insertar nuevos chats
+        for chat in chats:
+            cur.execute(
+                """
+                INSERT INTO chats_inmobiliarios (nombre_chat)
+                VALUES (%s)
+                """,
+                (chat,)
+            )
+        conn.commit()
+        cur.close()
+        conn.close()
+        return {
+            "guardados": len(chats)
+        }
+    except Exception as e:
+        return {"error": str(e)}
     
     
 
