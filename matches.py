@@ -11,32 +11,54 @@ def get_connection():
         port=os.getenv("PGPORT"),
         sslmode="require"
     )
-
-def consultar_oportunidades():
+#--------------------------
+# consultar_oportunidades con filtros
+#--------------------------
+def consultar_oportunidades(nivel=None):
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("""
-        SELECT
-            id,
-            nivel,
-            score,
-            mensaje,
-            busca_nombre,
-            busca_grupo,
-            ofrece_nombre,
-            ofrece_grupo,
-            tipo_inmueble,
-            tipo_operacion
-        FROM matches
-        WHERE estado = 'NUEVA'
-        ORDER BY score DESC;
-    """,)
+    if nivel:
+        cur.execute("""
+            SELECT
+                id,
+                nivel,
+                score,
+                mensaje,
+                busca_nombre,
+                busca_grupo,
+                ofrece_nombre,
+                ofrece_grupo,
+                tipo_inmueble,
+                tipo_operacion
+            FROM matches
+            WHERE estado = 'NUEVA'
+              AND nivel = %s
+            ORDER BY score DESC;
+        """, (nivel,))
+    else:
+        cur.execute("""
+            SELECT
+                id,
+                nivel,
+                score,
+                mensaje,
+                busca_nombre,
+                busca_grupo,
+                ofrece_nombre,
+                ofrece_grupo,
+                tipo_inmueble,
+                tipo_operacion
+            FROM matches
+            WHERE estado = 'NUEVA'
+            ORDER BY score DESC;
+        """)
     filas = cur.fetchall()
     oportunidades = []
     for fila in filas:
         oportunidades.append({
             "id_match": fila[0],
             "nivel": fila[1],
+            "score": fila[2],
             "mensaje": fila[3],
             "busca_nombre": fila[4],
             "busca_grupo": fila[5],
