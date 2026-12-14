@@ -809,5 +809,105 @@ def cambiar_estado_match(data: dict = Body(...)):
 
     except Exception as e:
         return {"error": str(e)}
+#--------------------------------------------
+# estadisticas inmobiliarias
+#--------------------------------------------
+@app.get("/estadisticas_matches")
+def estadisticas_matches():
+    try:
+        conn = get_connection()
+        cur = conn.cursor()
 
+        # Estados
+        cur.execute("""
+            SELECT
+                estado,
+                COUNT(*)
+            FROM matches
+            GROUP BY estado
+        """)
+        estados = cur.fetchall()
+
+        nuevas = 0
+        cerradas = 0
+        descartadas = 0
+
+        for estado, cantidad in estados:
+            if estado == "NUEVA":
+                nuevas = cantidad
+            elif estado == "CERRADA":
+                cerradas = cantidad
+            elif estado == "DESCARTADA":
+                descartadas = cantidad
+
+        total = nuevas + cerradas + descartadas
+
+        if total > 0:
+            porcentaje_nuevas = round((nuevas / total) * 100, 1)
+            porcentaje_cerradas = round((cerradas / total) * 100, 1)
+            porcentaje_descartadas = round((descartadas / total) * 100, 1)
+            efectividad = round((cerradas / total) * 100, 1)
+        else:
+            porcentaje_nuevas = 0
+            porcentaje_cerradas = 0
+            porcentaje_descartadas = 0
+            efectividad = 0
+
+        # Niveles activos
+        cur.execute("""
+            SELECT
+                nivel,
+                COUNT(*)
+            FROM matches
+            WHERE estado = 'NUEVA'
+            GROUP BY nivel
+        """)
+        niveles = cur.fetchall()
+
+        muy_alta = 0
+        alta = 0
+        posible = 0
+
+        for nivel, cantidad in niveles:
+            if nivel == "MUY ALTA":
+                muy_alta = cantidad
+            elif nivel == "ALTA":
+                alta = cantidad
+            elif nivel == "POSIBLE":
+                posible = cantidad
+
+        total_activas = muy_alta + alta + posible
+
+        if total_activas > 0:
+            porcentaje_muy_alta = round((muy_alta / total_activas) * 100, 1)
+            porcentaje_alta = round((alta / total_activas) * 100, 1)
+            porcentaje_posible = round((posible / total_activas) * 100, 1)
+        else:
+            porcentaje_muy_alta = 0
+            porcentaje_alta = 0
+            porcentaje_posible = 0
+
+        cur.close()
+        conn.close()
+
+        return {
+            "total_matches": total,
+            "nuevas": nuevas,
+            "cerradas": cerradas,
+            "descartadas": descartadas,
+            "porcentaje_nuevas": porcentaje_nuevas,
+            "porcentaje_cerradas": porcentaje_cerradas,
+            "porcentaje_descartadas": porcentaje_descartadas,
+            "efectividad": efectividad,
+            "activas": total_activas,
+            "muy_alta": muy_alta,
+            "alta": alta,
+            "posible": posible,
+            "porcentaje_muy_alta": porcentaje_muy_alta,
+            "porcentaje_alta": porcentaje_alta,
+            "porcentaje_posible": porcentaje_posible
+        }
+
+    except Exception as e:
+        return {"error": str(e)}
 
