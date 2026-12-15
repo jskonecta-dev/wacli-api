@@ -33,7 +33,7 @@ def guardar_oportunidad(cur, dato):
 
 
 
-def ejecutar_analizador():
+async def ejecutar_analizador():
 
     conn = psycopg2.connect(
         host=os.getenv("PGHOST"),
