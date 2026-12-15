@@ -156,20 +156,23 @@ def ejecutar_analizador():
     return {
         "guardadas": len(resultado)
     }
-    
+
 def limpiar_chats_inmobiliarios():
-    
     try:
-      conn = get_conn()
-      cur = conn.cursor()
-      cur.execute("DELETE FROM chats_inmobiliarios")
-      eliminados = cur.rowcount
-      conn.commit()
-      return {"ok": True, "eliminados": eliminados}
-   except Exception as e:
-      return {"ok": False, "error": str(e)}
-   finally:
-      conn.close()  
-      
-      
-    
+        conn = psycopg2.connect(
+            host=os.getenv("PGHOST"),
+            database=os.getenv("PGDATABASE"),
+            user=os.getenv("PGUSER"),
+            password=os.getenv("PGPASSWORD"),
+            port=os.getenv("PGPORT"),
+            sslmode="require"
+        )
+        cur = conn.cursor()
+        cur.execute("DELETE FROM chats_inmobiliarios")
+        eliminados = cur.rowcount
+        conn.commit()
+        return {"ok": True, "eliminados": eliminados}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    finally:
+        conn.close()
