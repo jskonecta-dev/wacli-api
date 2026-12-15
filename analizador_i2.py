@@ -33,7 +33,7 @@ def guardar_oportunidad(cur, dato):
 
 
 
-async def ejecutar_analizador():
+def ejecutar_analizador():
 
     conn = psycopg2.connect(
         host=os.getenv("PGHOST"),
@@ -158,7 +158,7 @@ async def ejecutar_analizador():
     }
     
   def limpiar_chats_inmobiliarios():
-    try:
+      try:
         conn = get_conn()
         cur = conn.cursor()
         cur.execute("DELETE FROM chats_inmobiliarios")
@@ -169,3 +169,6 @@ async def ejecutar_analizador():
         return {"ok": False, "error": str(e)}
     finally:
         conn.close()  
+      
+      
+    
