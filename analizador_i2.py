@@ -157,18 +157,19 @@ def ejecutar_analizador():
         "guardadas": len(resultado)
     }
     
-  def limpiar_chats_inmobiliarios():
-      try:
-        conn = get_conn()
-        cur = conn.cursor()
-        cur.execute("DELETE FROM chats_inmobiliarios")
-        eliminados = cur.rowcount
-        conn.commit()
-        return {"ok": True, "eliminados": eliminados}
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
-    finally:
-        conn.close()  
+def limpiar_chats_inmobiliarios():
+    
+    try:
+      conn = get_conn()
+      cur = conn.cursor()
+      cur.execute("DELETE FROM chats_inmobiliarios")
+      eliminados = cur.rowcount
+      conn.commit()
+      return {"ok": True, "eliminados": eliminados}
+   except Exception as e:
+      return {"ok": False, "error": str(e)}
+   finally:
+      conn.close()  
       
       
     
