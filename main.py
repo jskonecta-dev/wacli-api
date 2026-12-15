@@ -16,7 +16,7 @@ import codecs
 from PIL import Image
 import csv
 import io
-from analizador_i2 import ejecutar_analizador
+from analizador_i2 import ejecutar_analizador, limpiar_chats_inmobiliarios
 from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas, actualizar_zonas_referencia
 from matches import cerrar_match, descartar_match, consultar_oportunidades
@@ -26,6 +26,13 @@ import json
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+#------------------------------------------
+# limpiar chats inmobiliarios
+#------------------------------------------
+@app.get("/limpiar_chats_inmobiliarios")
+def limpiar_chats_inmobiliarios_endpoint():
+    return limpiar_chats_inmobiliarios()
 # -----------------------------
 # MIDDLEWARE NO CACHE
 # -----------------------------
