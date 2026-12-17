@@ -10,6 +10,7 @@ from datetime import datetime
 from openai import OpenAI
 import numpy as np
 import os
+from pwdlib import PasswordHash
 import difflib
 import re
 import codecs
@@ -84,6 +85,52 @@ def get_conn():
         port=os.getenv("PGPORT"),
         sslmode="require"
     )
+#------------------------------
+# inicializar password admin
+#------------------------------
+def inicializar_password_admin():
+    password = os.getenv("ADMIN_INITIAL_PASSWORD")
+    if not password:
+        return
+    conn = None
+    cur = None
+    try:
+        conn = get_conn()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT password_hash
+            FROM usuarios_autorizados
+            WHERE id = 1
+              AND usuario = 'jaime'
+              AND rol = 'ADMIN'
+              AND activo = TRUE
+        """)
+        fila = cur.fetchone()
+        if fila is None:
+            raise RuntimeError("Administrador no encontrado")
+        if fila[0] is not None:
+            return
+        password_hash = PasswordHash.recommended().hash(password)
+        cur.execute("""
+            UPDATE usuarios_autorizados
+            SET password_hash = %s
+            WHERE id = 1
+              AND usuario = 'jaime'
+              AND password_hash IS NULL
+        """, (password_hash,))
+        conn.commit()
+    except Exception:
+        if conn:
+            conn.rollback()
+        raise
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+@app.on_event("startup")
+def iniciar_password_admin():
+    inicializar_password_admin()
 # -----------------------------
 # REPARAR UTF-8
 # -----------------------------
