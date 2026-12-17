@@ -128,7 +128,9 @@ def inicializar_password_admin():
             cur.close()
         if conn:
             conn.close()
-
+@app.on_event("startup")
+def iniciar_password_admin():
+    inicializar_password_admin()
 # -----------------------------
 # REPARAR UTF-8
 # -----------------------------
