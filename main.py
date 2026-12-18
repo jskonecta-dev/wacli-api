@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Query, UploadFile, File, Body
+from fastapi import FastAPI, Request, Query, UploadFile, File, Body, HTTPException
 from fastapi.responses import JSONResponse, Response, FileResponse, PlainTextResponse
 import tempfile
 from fastapi.responses import HTMLResponse
@@ -6,11 +6,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from openai import OpenAI
 import numpy as np
 import os
 from pwdlib import PasswordHash
+import jwt
+from 
 import difflib
 import re
 import codecs
@@ -988,4 +990,82 @@ def consultar_chats_inmobiliarios():
         "cantidad": len(chats),
         "chats": chats
     }
-
+# ==========================================
+# AUTENTICACION DE USUARIOS
+# ==========================================
+password_hasher = PasswordHash.recommended()
+class LoginRequest(BaseModel):
+    usuario: str
+    password: str
+@app.post("/login")
+def login(datos: LoginRequest):
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT
+                id,
+                nombre,
+                usuario,
+                rol,
+                activo,
+                chat_name,
+                password_hash
+            FROM usuarios_autorizados
+            WHERE usuario = %s
+        """, (datos.usuario,))
+        fila = cur.fetchone()
+    finally:
+        conn.close()
+    error_credenciales = HTTPException(
+        status_code=401,
+        detail="Usuario o contraseña incorrectos"
+    )
+    if not fila:
+        raise error_credenciales
+    (
+        id_usuario,
+        nombre,
+        usuario,
+        rol,
+        activo,
+        chat_name,
+        hash_guardado
+    ) = fila
+    if not activo or not hash_guardado:
+        raise error_credenciales
+    try:
+        password_correcto = password_hasher.verify(
+            datos.password,
+            hash_guardado
+        )
+    except (ValueError, TypeError):
+        raise error_credenciales
+    if not password_correcto:
+        raise error_credenciales
+    jwt_secret = os.getenv("JWT_SECRET")
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+    vencimiento = datetime.now(timezone.utc) + timedelta(
+        minutes=60
+    )
+    token = jwt.encode(
+        {
+            "sub": str(id_usuario),
+            "exp": vencimiento
+        },
+        jwt_secret,
+        algorithm="HS256"
+    )
+    return {
+        "mensaje": "Acceso autorizado",
+        "access_token": token,
+        "token_type": "bearer",
+        "usuario": usuario,
+        "nombre": nombre,
+        "rol": rol,
+        "chat_name": chat_name
+    }
