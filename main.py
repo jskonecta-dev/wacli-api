@@ -1,5 +1,6 @@
-from fastapi import FastAPI, Request, Query, UploadFile, File, Body, HTTPException
+from fastapi import FastAPI, Request, Query, UploadFile, File, Body, HTTPException, Depends
 from fastapi.responses import JSONResponse, Response, FileResponse, PlainTextResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import tempfile
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
