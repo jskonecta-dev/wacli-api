@@ -1076,40 +1076,58 @@ seguridad_comercial = HTTPBearer(auto_error=False)
 def obtener_usuario_actual(
     credenciales: HTTPAuthorizationCredentials = Depends(seguridad_comercial)
 ):
+
     error_acceso = HTTPException(
         status_code=401,
         detail="Sesion no valida o caducada"
     )
+
     if credenciales is None:
         raise error_acceso
+
     clave = os.getenv("JWT_SECRET")
+
     if not clave:
         raise HTTPException(
             status_code=503,
             detail="Autenticacion no configurada"
         )
+
     try:
         datos = jwt.decode(
             credenciales.credentials,
             clave,
             algorithms=["HS256"]
         )
+
         id_usuario = int(datos["sub"])
+
     except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
         raise error_acceso
+
     conn = get_conn()
+
     try:
         cur = conn.cursor()
+
         cur.execute("""
             SELECT id, usuario, nombre, rol, activo
             FROM usuarios_autorizados
             WHERE id = %s
         """, (id_usuario,))
+
         usuario = cur.fetchone()
+
     finally:
         conn.close()
-    if not usuario or not usuario[4]:
-        raise error_eturn {
+
+    if not usuario:
+        raise error_acceso
+
+    if not usuario[4]:
+        raise error_acceso
+
+    return {
         "id": usuario[0],
         "usuario": usuario[1],
         "nombre": usuario[2],
