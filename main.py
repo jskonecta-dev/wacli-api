@@ -1206,3 +1206,170 @@ def verificar_token(authorization: str | None = Header(default=None)):
         "nombre": nombre,
         "rol": rol
     }
+# ==========================================
+# REGISTRO DE AGENTES INMOBILIARIOS
+# Solo administradores
+# ==========================================
+
+class RegistroUsuario(BaseModel):
+    nombre: str
+    usuario: str
+    chat_name: str
+    password: str
+
+
+@app.post("/registrar_usuario")
+def registrar_usuario(
+    datos: RegistroUsuario,
+    authorization: str | None = Header(default=None)
+):
+
+    # 1. Comprobar autorización
+    if not authorization:
+        raise HTTPException(
+            status_code=401,
+            detail="Token requerido"
+        )
+
+    partes = authorization.split()
+
+    if len(partes) != 2 or partes[0].lower() != "bearer":
+        raise HTTPException(
+            status_code=401,
+            detail="Autorización incorrecta"
+        )
+
+    token = partes[1]
+
+    jwt_secret = os.getenv("JWT_SECRET")
+
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+
+    # 2. Verificar token JWT
+    try:
+        payload = jwt.decode(
+            token,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]}
+        )
+
+        id_admin = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="Token inválido o vencido"
+        )
+
+    # 3. Validar los datos del nuevo usuario
+    import re
+
+    nombre = datos.nombre.strip()
+    usuario = datos.usuario.strip().lower()
+    chat_name = datos.chat_name.strip()
+
+    if not nombre or not chat_name:
+        raise HTTPException(
+            status_code=400,
+            detail="Nombre y chat son obligatorios"
+        )
+
+    if not re.fullmatch(r"[a-z0-9_]{3,40}", usuario):
+        raise HTTPException(
+            status_code=400,
+            detail="Usuario inválido"
+        )
+
+    if len(datos.password) < 12:
+        raise HTTPException(
+            status_code=400,
+            detail="La contraseña debe tener al menos 12 caracteres"
+        )
+
+    # 4. Conectar con Neon
+    conn = get_conn()
+
+    try:
+        cur = conn.cursor()
+
+        # Comprobar que quien registra es ADMIN
+        cur.execute("""
+            SELECT rol
+            FROM usuarios_autorizados
+            WHERE id = %s AND activo = TRUE
+        """, (id_admin,))
+
+        admin = cur.fetchone()
+
+        if not admin or admin[0] != "ADMIN":
+            raise HTTPException(
+                status_code=403,
+                detail="Solo administradores pueden registrar usuarios"
+            )
+
+        # Comprobar si el usuario ya existe
+        cur.execute("""
+            SELECT id
+            FROM usuarios_autorizados
+            WHERE LOWER(usuario) = %s
+        """, (usuario,))
+
+        if cur.fetchone():
+            raise HTTPException(
+                status_code=409,
+                detail="El usuario ya existe"
+            )
+
+        # 5. Proteger contraseña con Argon2
+        password_hash = password_hasher.hash(
+            datos.password
+        )
+
+        # 6. Registrar agente
+        cur.execute("""
+            INSERT INTO usuarios_autorizados
+            (
+                nombre,
+                usuario,
+                chat_name,
+                rol,
+                activo,
+                password_hash,
+                fecha_registro
+            )
+            VALUES
+            (
+                %s, %s, %s, %s, TRUE, %s, NOW()
+            )
+            RETURNING id
+        """, (
+            nombre,
+            usuario,
+            chat_name,
+            "AGENTE",
+            password_hash
+        ))
+
+        nuevo_id = cur.fetchone()[0]
+
+        conn.commit()
+
+        return {
+            "mensaje": "Usuario registrado correctamente",
+            "id": nuevo_id,
+            "usuario": usuario,
+            "nombre": nombre,
+            "rol": "AGENTE"
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
