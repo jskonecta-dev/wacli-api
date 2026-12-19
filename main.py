@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Query, UploadFile, File, Body, HTTPException, Depends
+from fastapi import FastAPI, Request, Query, UploadFile, File, Body, HTTPException, Depends, Header
 from fastapi.responses import JSONResponse, Response, FileResponse, PlainTextResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import tempfile
@@ -1132,4 +1132,77 @@ def obtener_usuario_actual(
         "usuario": usuario[1],
         "nombre": usuario[2],
         "rol": usuario[3]
+    }
+@app.get("/verificar_token")
+def verificar_token(authorization: str | None = Header(default=None)):
+
+    if not authorization:
+        raise HTTPException(
+            status_code=401,
+            detail="Token no proporcionado"
+        )
+
+    partes = authorization.split()
+
+    if len(partes) != 2 or partes[0].lower() != "bearer":
+        raise HTTPException(
+            status_code=401,
+            detail="Formato de autorización incorrecto"
+        )
+
+    token = partes[1]
+
+    jwt_secret = os.getenv("JWT_SECRET")
+
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+
+    try:
+        datos = jwt.decode(
+            token,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]}
+        )
+
+        id_usuario = int(datos["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="Token inválido o vencido"
+        )
+
+    conn = get_conn()
+
+    try:
+        cur = conn.cursor()
+
+        cur.execute("""
+            SELECT usuario, nombre, rol
+            FROM usuarios_autorizados
+            WHERE id = %s AND activo = TRUE
+        """, (id_usuario,))
+
+        fila = cur.fetchone()
+
+    finally:
+        conn.close()
+
+    if not fila:
+        raise HTTPException(
+            status_code=401,
+            detail="Usuario no autorizado"
+        )
+
+    usuario, nombre, rol = fila
+
+    return {
+        "mensaje": "Token válido",
+        "usuario": usuario,
+        "nombre": nombre,
+        "rol": rol
     }
