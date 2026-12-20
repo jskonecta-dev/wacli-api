@@ -1211,6 +1211,12 @@ def verificar_token(authorization: str | None = Header(default=None)):
 # Solo administradores
 # ==========================================
 
+from fastapi import Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+seguridad_registro = HTTPBearer(auto_error=False)
+
+
 class RegistroUsuario(BaseModel):
     nombre: str
     usuario: str
@@ -1221,25 +1227,17 @@ class RegistroUsuario(BaseModel):
 @app.post("/registrar_usuario")
 def registrar_usuario(
     datos: RegistroUsuario,
-    authorization: str | None = Header(default=None)
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_registro)
 ):
 
     # 1. Comprobar autorización
-    if not authorization:
+    if credenciales is None:
         raise HTTPException(
             status_code=401,
             detail="Token requerido"
         )
 
-    partes = authorization.split()
-
-    if len(partes) != 2 or partes[0].lower() != "bearer":
-        raise HTTPException(
-            status_code=401,
-            detail="Autorización incorrecta"
-        )
-
-    token = partes[1]
+    token = credenciales.credentials
 
     jwt_secret = os.getenv("JWT_SECRET")
 
