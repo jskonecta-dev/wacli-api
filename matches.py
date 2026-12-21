@@ -136,3 +136,76 @@ def descartar_match(id_match):
         "match_actualizado": filas,
         "mensaje": "Oportunidad descartada"
     }
+# -----------------------------------------
+# REGISTRAR CONTACTO DE UNA OPORTUNIDAD
+# -----------------------------------------
+
+def registrar_contacto(
+    id_match,
+    agente,
+    interlocutor,
+    medio,
+    resultado,
+    resumen,
+    proxima_accion=None,
+    fecha_proxima_accion=None
+):
+
+    conn = get_connection()
+
+    try:
+        cur = conn.cursor()
+
+        # Verificar que existe la oportunidad
+        cur.execute("""
+            SELECT id
+            FROM matches
+            WHERE id = %s
+        """, (id_match,))
+
+        if not cur.fetchone():
+            raise ValueError("El match no existe")
+
+        # Registrar el contacto
+        cur.execute("""
+            INSERT INTO contactos_matches (
+                id_match,
+                agente,
+                interlocutor,
+                medio,
+                resultado,
+                resumen,
+                proxima_accion,
+                fecha_proxima_accion
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+        """, (
+            id_match,
+            agente,
+            interlocutor,
+            medio,
+            resultado,
+            resumen,
+            proxima_accion,
+            fecha_proxima_accion
+        ))
+
+        id_contacto = cur.fetchone()[0]
+
+        conn.commit()
+
+        return {
+            "ok": True,
+            "mensaje": "Contacto registrado correctamente",
+            "id_contacto": id_contacto,
+            "id_match": id_match,
+            "agente": agente
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
