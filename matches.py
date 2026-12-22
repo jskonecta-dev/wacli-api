@@ -209,3 +209,72 @@ def registrar_contacto(
 
     finally:
         conn.close()
+# -----------------------------------------
+# CONSULTAR HISTORIAL DE CONTACTOS
+# -----------------------------------------
+
+def consultar_historial_contactos(id_match):
+
+    conn = get_connection()
+
+    try:
+        cur = conn.cursor()
+
+        cur.execute("""
+            SELECT
+                id,
+                id_match,
+
+                fecha AT TIME ZONE 'UTC'
+                      AT TIME ZONE 'America/New_York'
+                      AS fecha_local,
+
+                agente,
+                interlocutor,
+                medio,
+                resultado,
+                resumen,
+                proxima_accion,
+
+                fecha_proxima_accion AT TIME ZONE 'UTC'
+                    AT TIME ZONE 'America/New_York'
+                    AS fecha_proxima_accion
+
+            FROM contactos_matches
+
+            WHERE id_match = %s
+
+            ORDER BY fecha DESC, id DESC
+
+        """, (id_match,))
+
+        filas = cur.fetchall()
+
+        historial = []
+
+        for fila in filas:
+
+            historial.append({
+                "id_contacto": fila[0],
+                "id_match": fila[1],
+                "fecha": fila[2].isoformat() if fila[2] else None,
+                "agente": fila[3],
+                "interlocutor": fila[4],
+                "medio": fila[5],
+                "resultado": fila[6],
+                "resumen": fila[7],
+                "proxima_accion": fila[8],
+                "fecha_proxima_accion": (
+                    fila[9].isoformat() if fila[9] else None
+                )
+            })
+
+        return {
+            "ok": True,
+            "id_match": id_match,
+            "total_contactos": len(historial),
+            "historial": historial
+        }
+
+    finally:
+        conn.close()
