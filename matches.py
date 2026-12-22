@@ -138,6 +138,7 @@ def descartar_match(id_match):
     }
 # -----------------------------------------
 # REGISTRAR CONTACTO DE UNA OPORTUNIDAD
+# CON RESERVA AUTOMATICA
 # -----------------------------------------
 
 def registrar_contacto(
@@ -156,17 +157,95 @@ def registrar_contacto(
     try:
         cur = conn.cursor()
 
-        # Verificar que existe la oportunidad
+        # 1. Obtener configuracion de reservas
         cur.execute("""
-            SELECT id
-            FROM matches
-            WHERE id = %s
+            SELECT dias_reserva
+            FROM configuracion_crm
+            ORDER BY id
+            LIMIT 1
+        """)
+
+        configuracion = cur.fetchone()
+
+        if not configuracion:
+            raise ValueError("No existe configuracion CRM")
+
+        dias_reserva = configuracion[0]
+
+        # 2. Verificar oportunidad y bloquear su gestion
+        cur.execute("""
+            SELECT
+                m.estado,
+                g.usuario,
+                g.fecha_vencimiento_reserva
+            FROM matches m
+            JOIN gestion_matches g
+                ON g.id_match = m.id
+            WHERE m.id = %s
+            FOR UPDATE OF g
         """, (id_match,))
 
-        if not cur.fetchone():
-            raise ValueError("El match no existe")
+        oportunidad = cur.fetchone()
 
-        # Registrar el contacto
+        if not oportunidad:
+            raise ValueError(
+                "La oportunidad no existe o no tiene registro de gestion"
+            )
+
+        estado, responsable, vencimiento = oportunidad
+
+        # 3. Comprobar estado comercial
+        if estado != "NUEVA":
+            raise ValueError(
+                "No se pueden registrar contactos en esta oportunidad"
+            )
+
+        # 4. Consultar hora actual de la base de datos
+        cur.execute("""
+            SELECT LOCALTIMESTAMP
+        """)
+
+        ahora = cur.fetchone()[0]
+
+        # 5. Verificar si existe colaboracion aprobada
+        cur.execute("""
+            SELECT 1
+            FROM colaboraciones_matches
+            WHERE id_match = %s
+              AND estado = 'APROBADA'
+              AND agente_principal = %s
+              AND agente_colaborador = %s
+            LIMIT 1
+        """, (
+            id_match,
+            responsable,
+            agente
+        ))
+
+        colaborador_autorizado = cur.fetchone() is not None
+
+        # 6. Comprobar reserva
+        if responsable is not None:
+
+            if vencimiento is None or vencimiento <= ahora:
+                raise ValueError(
+                    "La reserva ha vencido. Pendiente de reasignacion"
+                )
+
+            if agente != responsable and not colaborador_autorizado:
+                raise ValueError(
+                    "Esta oportunidad esta reservada por otro agente"
+                )
+
+        # 7. Calcular vencimiento de reserva
+        cur.execute("""
+            SELECT
+                LOCALTIMESTAMP + (%s * INTERVAL '1 day')
+        """, (dias_reserva,))
+
+        nuevo_vencimiento = cur.fetchone()[0]
+
+        # 8. Registrar el contacto
         cur.execute("""
             INSERT INTO contactos_matches (
                 id_match,
@@ -193,6 +272,31 @@ def registrar_contacto(
 
         id_contacto = cur.fetchone()[0]
 
+        # 9. Asignar o renovar reserva
+        cur.execute("""
+            UPDATE gestion_matches
+            SET
+                usuario = %s,
+                fecha_asignacion = COALESCE(
+                    fecha_asignacion,
+                    %s
+                ),
+                fecha_contacto = %s,
+                ultima_accion = %s,
+                ultima_actualizacion = %s,
+                fecha_vencimiento_reserva = %s
+            WHERE id_match = %s
+        """, (
+            responsable if responsable is not None else agente,
+            ahora,
+            ahora,
+            ahora,
+            ahora,
+            nuevo_vencimiento,
+            id_match
+        ))
+
+        # 10. Confirmar todos los cambios
         conn.commit()
 
         return {
@@ -200,7 +304,9 @@ def registrar_contacto(
             "mensaje": "Contacto registrado correctamente",
             "id_contacto": id_contacto,
             "id_match": id_match,
-            "agente": agente
+            "agente": agente,
+            "responsable": responsable if responsable is not None else agente,
+            "fecha_vencimiento_reserva": str(nuevo_vencimiento)
         }
 
     except Exception:
