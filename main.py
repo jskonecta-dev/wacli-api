@@ -1362,17 +1362,24 @@ def registrar_contacto_endpoint(
         authorization=f"Bearer {credenciales.credentials}"
     )
 
-       # Registrar contacto
-    return matches.registrar_contacto(
-        id_match=data["id_match"],
-        agente=usuario["usuario"],
-        interlocutor=data["interlocutor"],
-        medio=data["medio"],
-        resultado=data["resultado"],
-        resumen=data["resumen"],
-        proxima_accion=data.get("proxima_accion"),
-        fecha_proxima_accion=data.get("fecha_proxima_accion")
-    )
+    # Registrar contacto
+    try:
+        return matches.registrar_contacto(
+            id_match=data["id_match"],
+            agente=usuario["usuario"],
+            interlocutor=data["interlocutor"],
+            medio=data["medio"],
+            resultado=data["resultado"],
+            resumen=data["resumen"],
+            proxima_accion=data.get("proxima_accion"),
+            fecha_proxima_accion=data.get("fecha_proxima_accion")
+        )
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=403,
+            detail=str(e)
+        )
 # -----------------------------------------
 # CONSULTAR HISTORIAL DE CONTACTOS
 # -----------------------------------------
