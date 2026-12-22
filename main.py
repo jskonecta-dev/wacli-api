@@ -831,39 +831,7 @@ async def guardar_chats_inmobiliarios(request: Request):
         }
     except Exception as e:
         return {"error": str(e)}
-#------------------------------------------
-# cambiar estado match
-#-----------------------------------------
-@app.post("/cambiar_estado_match")
-def cambiar_estado_match(data: dict = Body(...)):
-    try:
-        id_match = data.get("id_match")
-        estado = data.get("estado")
 
-        conn = get_conn()
-        cur = conn.cursor()
-
-        cur.execute("""
-            UPDATE matches
-            SET estado = %s
-            WHERE id = %s
-        """, (estado, id_match))
-
-        conn.commit()
-
-        actualizados = cur.rowcount
-
-        cur.close()
-        conn.close()
-
-        return {
-            "actualizados": actualizados,
-            "id_match": id_match,
-            "estado": estado
-        }
-
-    except Exception as e:
-        return {"error": str(e)}
 #--------------------------------------------
 # estadisticas inmobiliarias
 #--------------------------------------------
