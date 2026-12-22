@@ -1405,3 +1405,29 @@ def registrar_contacto_endpoint(
         proxima_accion=data.get("proxima_accion"),
         fecha_proxima_accion=data.get("fecha_proxima_accion")
     )
+# -----------------------------------------
+# CONSULTAR HISTORIAL DE CONTACTOS
+# -----------------------------------------
+
+@app.get("/historial_contactos")
+def historial_contactos_endpoint(
+    id_match: int,
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_comercial)
+):
+
+    # Verificar autenticacion
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token no proporcionado"
+        )
+
+    # Validar token JWT
+    verificar_token(
+        authorization=f"Bearer {credenciales.credentials}"
+    )
+
+    # Consultar historial
+    return matches.consultar_historial_contactos(
+        id_match=id_match
+    )
