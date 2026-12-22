@@ -1371,3 +1371,20 @@ def registrar_usuario(
 
     finally:
         conn.close()
+# -----------------------------------------
+# REGISTRAR CONTACTO DE UNA OPORTUNIDAD
+# -----------------------------------------
+
+@app.post("/registrar_contacto")
+def registrar_contacto_endpoint(data: dict = Body(...)):
+
+    return matches.registrar_contacto(
+        id_match=data["id_match"],
+        agente=data["agente"],
+        interlocutor=data["interlocutor"],
+        medio=data["medio"],
+        resultado=data["resultado"],
+        resumen=data["resumen"],
+        proxima_accion=data.get("proxima_accion"),
+        fecha_proxima_accion=data.get("fecha_proxima_accion")
+    )
