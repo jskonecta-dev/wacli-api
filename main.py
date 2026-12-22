@@ -1378,11 +1378,20 @@ def registrar_usuario(
 @app.post("/registrar_contacto")
 def registrar_contacto_endpoint(
     data: dict = Body(...),
-    authorization: str | None = Header(default=None)
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_comercial)
 ):
 
-    # Validar token e identificar al agente
-    usuario = verificar_token(authorization)
+    # Validar autenticacion
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token no proporcionado"
+        )
+
+    # Identificar al agente autenticado
+    usuario = verificar_token(
+        authorization=f"Bearer {credenciales.credentials}"
+    )
 
     # Registrar contacto
     return matches.registrar_contacto(
