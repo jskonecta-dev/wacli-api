@@ -23,6 +23,7 @@ from analizador_i2 import ejecutar_analizador, limpiar_chats_inmobiliarios
 from generador_matches import generar_matches
 from zonas import poblar_zonas, geocodificar_zonas, actualizar_coordenadas_oportunidades, distancia_km, geocodificar_zonas, actualizar_zonas_referencia
 from matches import cerrar_match, descartar_match, consultar_oportunidades
+import matches
 from pipeline import actualizar_oportunidades
 import json
 
