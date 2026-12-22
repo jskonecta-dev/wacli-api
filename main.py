@@ -1376,11 +1376,18 @@ def registrar_usuario(
 # -----------------------------------------
 
 @app.post("/registrar_contacto")
-def registrar_contacto_endpoint(data: dict = Body(...)):
+def registrar_contacto_endpoint(
+    data: dict = Body(...),
+    authorization: str | None = Header(default=None)
+):
 
+    # Validar token e identificar al agente
+    usuario = verificar_token(authorization)
+
+    # Registrar contacto
     return matches.registrar_contacto(
         id_match=data["id_match"],
-        agente=data["agente"],
+        agente=usuario["usuario"],
         interlocutor=data["interlocutor"],
         medio=data["medio"],
         resultado=data["resultado"],
