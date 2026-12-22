@@ -1431,3 +1431,37 @@ def historial_contactos_endpoint(
     return matches.consultar_historial_contactos(
         id_match=id_match
     )
+# -----------------------------------------
+# CAMBIAR ESTADO COMERCIAL
+# -----------------------------------------
+
+@app.post("/cambiar_estado_comercial")
+def cambiar_estado_comercial_endpoint(
+    data: dict = Body(...),
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_comercial)
+):
+
+    # Verificar autenticacion
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token no proporcionado"
+        )
+
+    # Validar token JWT
+    verificar_token(
+        authorization=f"Bearer {credenciales.credentials}"
+    )
+
+    # Cambiar estado comercial
+    try:
+        return matches.cambiar_estado_comercial(
+            id_match=data["id_match"],
+            nuevo_estado=data["nuevo_estado"]
+        )
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
