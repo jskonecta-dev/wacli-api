@@ -278,3 +278,70 @@ def consultar_historial_contactos(id_match):
 
     finally:
         conn.close()
+# -----------------------------------------
+# CAMBIAR ESTADO COMERCIAL DE UNA OPORTUNIDAD
+# -----------------------------------------
+
+def cambiar_estado_comercial(id_match, nuevo_estado):
+
+    estados_permitidos = [
+        "NUEVA",
+        "PENDIENTE",
+        "CONTACTADA",
+        "EN_NEGOCIACION"
+    ]
+
+    nuevo_estado = nuevo_estado.strip().upper()
+
+    if nuevo_estado not in estados_permitidos:
+        raise ValueError("Estado comercial no permitido")
+
+    conn = get_connection()
+
+    try:
+        cur = conn.cursor()
+
+        # Consultar y bloquear la oportunidad
+        cur.execute("""
+            SELECT estado, cerrado
+            FROM matches
+            WHERE id = %s
+            FOR UPDATE
+        """, (id_match,))
+
+        fila = cur.fetchone()
+
+        if not fila:
+            raise ValueError("La oportunidad no existe")
+
+        estado_actual, cerrado = fila
+
+        # Proteger oportunidades finalizadas
+        if estado_actual in ("CERRADA", "DESCARTADA") or cerrado:
+            raise ValueError(
+                "No se puede modificar una oportunidad finalizada"
+            )
+
+        # Actualizar estado comercial
+        cur.execute("""
+            UPDATE matches
+            SET estado = %s
+            WHERE id = %s
+        """, (nuevo_estado, id_match))
+
+        conn.commit()
+
+        return {
+            "ok": True,
+            "id_match": id_match,
+            "estado_anterior": estado_actual,
+            "estado_nuevo": nuevo_estado,
+            "mensaje": "Estado comercial actualizado correctamente"
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
