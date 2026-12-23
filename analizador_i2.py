@@ -45,7 +45,6 @@ def ejecutar_analizador():
     )
 
     cur = conn.cursor()
-
     cur.execute("""
         SELECT
             message_id,
@@ -55,7 +54,16 @@ def ejecutar_analizador():
             SELECT nombre_chat
             FROM chats_inmobiliarios
         )
-        ORDER BY message_id DESC
+        AND ts >= EXTRACT(
+            EPOCH FROM NOW() - INTERVAL '12 months'
+        )
+        AND (
+            text ~* '\\mbusco\\M'
+            OR text ~* '\\mcompro\\M'
+            OR text ~* '\\mvendo\\M'
+            OR text ~* '\\malquilo\\M'
+        )
+        ORDER BY ts DESC, message_id DESC
         LIMIT 20
     """)
    
