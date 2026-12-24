@@ -196,7 +196,7 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             "id_oportunidad_1": id_oportunidad_1,
             "id_oportunidad_2": id_oportunidad_2,
             "estado": "NO_DUPLICADO",
-            "similitud": validacion["similitud],
+            "similitud": validacion["similitud"],
             "agente_prioritario": None,
             "mensaje": (
                 "Las oportunidades no cumplen los criterios de duplicidad. No se aplica prioridad comercial."
