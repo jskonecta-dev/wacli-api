@@ -26,6 +26,7 @@ from matches import cerrar_match, descartar_match, consultar_oportunidades
 import matches
 from pipeline import actualizar_oportunidades
 import json
+from duplicados import evaluar_duplicado_comercial
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
@@ -1440,3 +1441,18 @@ def cambiar_estado_comercial_endpoint(
             status_code=400,
             detail=str(e)
         )
+@app.get("/evaluar_duplicado_comercial")
+def evaluar_duplicado_comercial_endpoint(
+    id_oportunidad_1: int,
+    id_oportunidad_2: int
+):
+    conn = get_conn()
+
+    try:
+        return evaluar_duplicado_comercial(
+            conn,
+            id_oportunidad_1,
+            id_oportunidad_2
+        )
+    finally:
+        conn.close()
