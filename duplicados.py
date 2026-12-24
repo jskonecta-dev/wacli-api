@@ -207,9 +207,9 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             conn, id_oportunidad_1
         )
    
-    proteccion_2 = consultar_proteccion_comercial(
-        conn, id_oportunidad_2
-    )
+        proteccion_2 = consultar_proteccion_comercial(
+            conn, id_oportunidad_2
+        )
 
     def obtener_contactos(proteccion):
         contactos = []
@@ -299,11 +299,13 @@ def validar_duplicado(
         raise ValueError(
             "Las oportunidades deben ser diferentes"
         )
+    
 
     if not 0 <= umbral <= 1:
         raise ValueError(
             "El umbral debe estar entre 0 y 1"
         )
+    
 
     cur = conn.cursor()
 
