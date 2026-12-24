@@ -175,13 +175,38 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
     No modifica registros ni asignaciones.
     """
 
+    
+    
     if id_oportunidad_1 == id_oportunidad_2:
         raise ValueError("Las oportunidades deben ser diferentes")
 
-    proteccion_1 = consultar_proteccion_comercial(
-        conn, id_oportunidad_1
+    # -------------------------------------------------------
+    # Validar duplicados antes de evaluar prioridad comercial
+    # ------------------------------------------------------
+    validacion = validar_duplicado(
+        conn,
+        id_oportunidad_1,
+        id_oportunidad_2
     )
-
+    if not validacion["ok"]:
+        return validacion
+    if not validacion["posible_duplicado"]:
+        return {
+            "ok": True,
+            "id_oportunidad_1": id_oportunidad_1,
+            "id_oportunidad_2": id_oportunidad_2,
+            "estado": "NO_DUPLICADO",
+            "similitud": validacion["similitud],
+            "agente_prioritario": None,
+            "mensaje": (
+                "Las oportunidades no cumplen los criterios de duplicidad. No se aplica prioridad comercial."
+            ),
+            "razones": validacion["razones"]
+        }
+        proteccion_1 = consultar_proteccion_comercial(
+            conn, id_oportunidad_1
+        )
+   
     proteccion_2 = consultar_proteccion_comercial(
         conn, id_oportunidad_2
     )
