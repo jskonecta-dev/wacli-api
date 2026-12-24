@@ -90,3 +90,80 @@ def consultar_duplicados(conn, umbral=0.85):
         "total_posibles_duplicados": len(duplicados),
         "duplicados": duplicados
     }
+def consultar_proteccion_comercial(conn, id_oportunidad):
+    """
+    Consulta los matches y contactos relacionados
+    con una oportunidad inmobiliaria.
+
+    No modifica registros ni asignaciones.
+    """
+
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT
+                m.id AS id_match,
+                m.estado AS estado_match,
+                gm.usuario AS agente_responsable,
+                gm.fecha_asignacion,
+                gm.fecha_vencimiento_reserva,
+                c.agente AS agente_contacto,
+                MIN(c.fecha) AS primer_contacto,
+                COUNT(c.id) AS total_contactos
+            FROM matches m
+
+            LEFT JOIN gestion_matches gm
+                ON gm.id_match = m.id
+
+            LEFT JOIN contactos_matches c
+                ON c.id_match = m.id
+
+            WHERE
+                m.oportunidad_a = %s
+                OR m.oportunidad_b = %s
+
+            GROUP BY
+                m.id,
+                m.estado,
+                gm.usuario,
+                gm.fecha_asignacion,
+                gm.fecha_vencimiento_reserva,
+                c.agente
+
+            ORDER BY
+                primer_contacto ASC NULLS LAST,
+                m.id
+        """, (id_oportunidad, id_oportunidad))
+
+        filas = cur.fetchall()
+
+        resultados = []
+
+        for fila in filas:
+            resultados.append({
+                "id_match": fila[0],
+                "estado_match": fila[1],
+                "agente_responsable": fila[2],
+                "fecha_asignacion": (
+                    str(fila[3]) if fila[3] else None
+                ),
+                "fecha_vencimiento_reserva": (
+                    str(fila[4]) if fila[4] else None
+                ),
+                "agente_contacto": fila[5],
+                "primer_contacto": (
+                    str(fila[6]) if fila[6] else None
+                ),
+                "total_contactos": fila[7]
+            })
+
+        return {
+            "ok": True,
+            "id_oportunidad": id_oportunidad,
+            "total_registros": len(resultados),
+            "gestiones": resultados
+        }
+
+    finally:
+        cur.close()
