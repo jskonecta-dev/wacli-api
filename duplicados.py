@@ -1,0 +1,92 @@
+from difflib import SequenceMatcher
+from decimal import Decimal
+
+
+def normalizar(valor):
+    if valor is None:
+        return ""
+    return " ".join(str(valor).lower().split())
+
+
+def similitud(texto1, texto2):
+    a = normalizar(texto1)
+    b = normalizar(texto2)
+
+    if not a or not b:
+        return 0.0
+
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def consultar_duplicados(conn, umbral=0.85):
+    """
+    Consulta oportunidades posiblemente duplicadas.
+    No modifica registros.
+    """
+
+    if not 0 <= umbral <= 1:
+        raise ValueError("El umbral debe estar entre 0 y 1")
+
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT
+                id,
+                tipo,
+                descripcion,
+                ubicacion,
+                monto,
+                sender_name
+            FROM oportunidades
+            ORDER BY id
+        """)
+
+        oportunidades = cur.fetchall()
+
+    finally:
+        cur.close()
+
+    duplicados = []
+
+    for i, primera in enumerate(oportunidades):
+        for segunda in oportunidades[i + 1:]:
+
+            id1, tipo1, desc1, zona1, monto1, persona1 = primera
+            id2, tipo2, desc2, zona2, monto2, persona2 = segunda
+
+            if normalizar(tipo1) != normalizar(tipo2):
+                continue
+
+            if not zona1 or not zona2:
+                continue
+
+            if normalizar(zona1) != normalizar(zona2):
+                continue
+
+            if monto1 is not None and monto2 is not None:
+                if Decimal(str(monto1)) != Decimal(str(monto2)):
+                    continue
+
+            puntuacion = similitud(desc1, desc2)
+
+            if puntuacion < umbral:
+                continue
+
+            duplicados.append({
+                "id_oportunidad_1": id1,
+                "id_oportunidad_2": id2,
+                "tipo": tipo1,
+                "ubicacion": zona1,
+                "similitud": round(puntuacion * 100, 2),
+                "descripcion_1": desc1,
+                "descripcion_2": desc2,
+                "remitente_1": persona1,
+                "remitente_2": persona2
+            })
+
+    return {
+        "ok": True,
+        "total_posibles_duplicados": len(duplicados),
+        "duplicados": duplicados
+    }
