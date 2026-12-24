@@ -167,3 +167,90 @@ def consultar_proteccion_comercial(conn, id_oportunidad):
 
     finally:
         cur.close()
+def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
+    """
+    Evalúa la prioridad comercial entre dos oportunidades
+    posiblemente duplicadas.
+
+    No modifica registros ni asignaciones.
+    """
+
+    if id_oportunidad_1 == id_oportunidad_2:
+        raise ValueError("Las oportunidades deben ser diferentes")
+
+    proteccion_1 = consultar_proteccion_comercial(
+        conn, id_oportunidad_1
+    )
+
+    proteccion_2 = consultar_proteccion_comercial(
+        conn, id_oportunidad_2
+    )
+
+    def obtener_contactos(proteccion):
+        contactos = []
+
+        for gestion in proteccion["gestiones"]:
+            if (
+                gestion["agente_contacto"]
+                and gestion["primer_contacto"]
+            ):
+                contactos.append({
+                    "agente": gestion["agente_contacto"],
+                    "fecha": gestion["primer_contacto"],
+                    "id_match": gestion["id_match"]
+                })
+
+        return contactos
+
+    contactos_1 = obtener_contactos(proteccion_1)
+    contactos_2 = obtener_contactos(proteccion_2)
+
+    todos_contactos = contactos_1 + contactos_2
+
+    if not todos_contactos:
+        return {
+            "ok": True,
+            "id_oportunidad_1": id_oportunidad_1,
+            "id_oportunidad_2": id_oportunidad_2,
+            "estado": "SIN_CONTACTOS",
+            "agente_prioritario": None,
+            "requiere_revision": True,
+            "mensaje": (
+                "No existen contactos registrados. "
+                "Se requiere revisión antes de asignar."
+            )
+        }
+
+    todos_contactos.sort(key=lambda x: x["fecha"])
+
+    primer_contacto = todos_contactos[0]
+
+    agentes = {
+        contacto["agente"]
+        for contacto in todos_contactos
+    }
+
+    conflicto = len(agentes) > 1
+
+    return {
+        "ok": True,
+        "id_oportunidad_1": id_oportunidad_1,
+        "id_oportunidad_2": id_oportunidad_2,
+        "estado": (
+            "CONFLICTO_COMERCIAL"
+            if conflicto
+            else "PRIORIDAD_IDENTIFICADA"
+        ),
+        "agente_prioritario": primer_contacto["agente"],
+        "fecha_primer_contacto": primer_contacto["fecha"],
+        "id_match_origen": primer_contacto["id_match"],
+        "requiere_revision": conflicto,
+        "agentes_involucrados": sorted(agentes),
+        "mensaje": (
+            "Existen gestiones de diferentes agentes. "
+            "Se requiere revisión del gerente."
+            if conflicto
+            else
+            "Se identificó al agente con prioridad comercial."
+        )
+    }
