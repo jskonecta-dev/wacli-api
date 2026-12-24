@@ -279,6 +279,9 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             "Se identificó al agente con prioridad comercial."
         )
     }
+# ----------------------------------------------
+# validar con coordenadas exactas
+# ----------------------------------------------
 def validar_duplicado(
     conn,
     id_oportunidad_1,
@@ -288,6 +291,7 @@ def validar_duplicado(
     """
     Comprueba si dos oportunidades son posibles duplicados.
 
+    Requiere coordenadas exactamente iguales.
     No modifica registros ni asignaciones.
     """
 
@@ -309,7 +313,10 @@ def validar_duplicado(
                 id,
                 tipo,
                 descripcion,
-                ubicacion,
+                latitud,
+                longitud,
+                tipo_inmueble,
+                habitaciones,
                 monto
             FROM oportunidades
             WHERE id IN (%s, %s)
@@ -327,9 +334,7 @@ def validar_duplicado(
         return {
             "ok": False,
             "estado": "OPORTUNIDAD_NO_ENCONTRADA",
-            "mensaje": (
-                "No se encontraron ambas oportunidades."
-            )
+            "mensaje": "No se encontraron ambas oportunidades."
         }
 
     oportunidades = {
@@ -340,36 +345,71 @@ def validar_duplicado(
     primera = oportunidades[id_oportunidad_1]
     segunda = oportunidades[id_oportunidad_2]
 
-    _, tipo1, desc1, zona1, monto1 = primera
-    _, tipo2, desc2, zona2, monto2 = segunda
+    (
+        _, tipo1, desc1, lat1, lon1,
+        inmueble1, habitaciones1, monto1
+    ) = primera
+
+    (
+        _, tipo2, desc2, lat2, lon2,
+        inmueble2, habitaciones2, monto2
+    ) = segunda
 
     razones = []
 
+    # 1. Tipo de operación
     if normalizar(tipo1) != normalizar(tipo2):
         razones.append(
             "Las oportunidades tienen tipos de operación diferentes."
         )
 
+    # 2. Coordenadas obligatorias y exactamente iguales
     if (
-        not zona1
-        or not zona2
-        or normalizar(zona1) != normalizar(zona2)
+        lat1 is None
+        or lon1 is None
+        or lat2 is None
+        or lon2 is None
     ):
         razones.append(
-            "Las ubicaciones no coinciden."
+            "Una o ambas oportunidades no tienen coordenadas completas."
         )
 
-    if monto1 is not None and monto2 is not None:
-        if Decimal(str(monto1)) != Decimal(str(monto2)):
+    elif (
+        Decimal(str(lat1)) != Decimal(str(lat2))
+        or Decimal(str(lon1)) != Decimal(str(lon2))
+    ):
+        razones.append(
+            "Las coordenadas geográficas son diferentes."
+        )
+
+    # 3. Tipo de inmueble
+    if inmueble1 and inmueble2:
+        if normalizar(inmueble1) != normalizar(inmueble2):
             razones.append(
-                "Los montos son diferentes."
+                "Los tipos de inmueble son diferentes."
             )
 
+    # 4. Habitaciones
+    if habitaciones1 is not None and habitaciones2 is not None:
+        if habitaciones1 != habitaciones2:
+            razones.append(
+                "La cantidad de habitaciones es diferente."
+            )
+
+    # 5. Similitud de descripciones
     puntuacion = similitud(desc1, desc2)
 
     if puntuacion < umbral:
         razones.append(
             "Las descripciones no alcanzan el umbral de similitud."
+        )
+
+    # 6. Precio informativo, no excluyente
+    diferencia_monto = False
+
+    if monto1 is not None and monto2 is not None:
+        diferencia_monto = (
+            Decimal(str(monto1)) != Decimal(str(monto2))
         )
 
     posible_duplicado = len(razones) == 0
@@ -381,6 +421,15 @@ def validar_duplicado(
         "posible_duplicado": posible_duplicado,
         "similitud": round(puntuacion * 100, 2),
         "umbral": umbral * 100,
+        "coordenadas_iguales": (
+            lat1 is not None
+            and lon1 is not None
+            and lat2 is not None
+            and lon2 is not None
+            and Decimal(str(lat1)) == Decimal(str(lat2))
+            and Decimal(str(lon1)) == Decimal(str(lon2))
+        ),
+        "diferencia_monto": diferencia_monto,
         "estado": (
             "POSIBLE_DUPLICADO"
             if posible_duplicado
