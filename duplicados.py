@@ -6,29 +6,20 @@ def normalizar(valor):
     if valor is None:
         return ""
     return " ".join(str(valor).lower().split())
-
-
 def similitud(texto1, texto2):
     a = normalizar(texto1)
     b = normalizar(texto2)
-
     if not a or not b:
         return 0.0
-
     return SequenceMatcher(None, a, b).ratio()
-
-
 def consultar_duplicados(conn, umbral=0.85):
     """
     Consulta oportunidades posiblemente duplicadas.
     No modifica registros.
     """
-
     if not 0 <= umbral <= 1:
         raise ValueError("El umbral debe estar entre 0 y 1")
-
     cur = conn.cursor()
-
     try:
         cur.execute("""
             SELECT
@@ -41,38 +32,26 @@ def consultar_duplicados(conn, umbral=0.85):
             FROM oportunidades
             ORDER BY id
         """)
-
         oportunidades = cur.fetchall()
-
     finally:
         cur.close()
-
     duplicados = []
-
     for i, primera in enumerate(oportunidades):
         for segunda in oportunidades[i + 1:]:
-
             id1, tipo1, desc1, zona1, monto1, persona1 = primera
             id2, tipo2, desc2, zona2, monto2, persona2 = segunda
-
             if normalizar(tipo1) != normalizar(tipo2):
                 continue
-
             if not zona1 or not zona2:
                 continue
-
             if normalizar(zona1) != normalizar(zona2):
                 continue
-
             if monto1 is not None and monto2 is not None:
                 if Decimal(str(monto1)) != Decimal(str(monto2)):
                     continue
-
             puntuacion = similitud(desc1, desc2)
-
             if puntuacion < umbral:
                 continue
-
             duplicados.append({
                 "id_oportunidad_1": id1,
                 "id_oportunidad_2": id2,
@@ -84,7 +63,6 @@ def consultar_duplicados(conn, umbral=0.85):
                 "remitente_1": persona1,
                 "remitente_2": persona2
             })
-
     return {
         "ok": True,
         "total_posibles_duplicados": len(duplicados),
@@ -94,12 +72,9 @@ def consultar_proteccion_comercial(conn, id_oportunidad):
     """
     Consulta los matches y contactos relacionados
     con una oportunidad inmobiliaria.
-
     No modifica registros ni asignaciones.
     """
-
     cur = conn.cursor()
-
     try:
         cur.execute("""
             SELECT
@@ -112,17 +87,13 @@ def consultar_proteccion_comercial(conn, id_oportunidad):
                 MIN(c.fecha) AS primer_contacto,
                 COUNT(c.id) AS total_contactos
             FROM matches m
-
             LEFT JOIN gestion_matches gm
                 ON gm.id_match = m.id
-
             LEFT JOIN contactos_matches c
                 ON c.id_match = m.id
-
             WHERE
                 m.oportunidad_a = %s
                 OR m.oportunidad_b = %s
-
             GROUP BY
                 m.id,
                 m.estado,
@@ -130,16 +101,12 @@ def consultar_proteccion_comercial(conn, id_oportunidad):
                 gm.fecha_asignacion,
                 gm.fecha_vencimiento_reserva,
                 c.agente
-
             ORDER BY
                 primer_contacto ASC NULLS LAST,
                 m.id
         """, (id_oportunidad, id_oportunidad))
-
         filas = cur.fetchall()
-
         resultados = []
-
         for fila in filas:
             resultados.append({
                 "id_match": fila[0],
@@ -157,29 +124,22 @@ def consultar_proteccion_comercial(conn, id_oportunidad):
                 ),
                 "total_contactos": fila[7]
             })
-
         return {
             "ok": True,
             "id_oportunidad": id_oportunidad,
             "total_registros": len(resultados),
             "gestiones": resultados
         }
-
     finally:
         cur.close()
 def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
     """
     Evalúa la prioridad comercial entre dos oportunidades
     posiblemente duplicadas.
-
     No modifica registros ni asignaciones.
     """
-
-    
-    
     if id_oportunidad_1 == id_oportunidad_2:
         raise ValueError("Las oportunidades deben ser diferentes")
-
     # -------------------------------------------------------
     # Validar duplicados antes de evaluar prioridad comercial
     # ------------------------------------------------------
@@ -196,6 +156,8 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             "id_oportunidad_1": id_oportunidad_1,
             "id_oportunidad_2": id_oportunidad_2,
             "estado": "NO_DUPLICADO",
+            "estado_duplicidad": "NO_DUPLICADO",
+            "estado_comercial": "NO_APLICA",
             "similitud": validacion["similitud"],
             "agente_prioritario": None,
             "mensaje": (
@@ -207,7 +169,6 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
     proteccion_2 = consultar_proteccion_comercial(conn, id_oportunidad_2)
     def obtener_contactos(proteccion):
         contactos = []
-
         for gestion in proteccion["gestiones"]:
             if (
                 gestion["agente_contacto"]
@@ -218,20 +179,18 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
                     "fecha": gestion["primer_contacto"],
                     "id_match": gestion["id_match"]
                 })
-
         return contactos
-
     contactos_1 = obtener_contactos(proteccion_1)
     contactos_2 = obtener_contactos(proteccion_2)
-
     todos_contactos = contactos_1 + contactos_2
-
     if not todos_contactos:
         return {
             "ok": True,
             "id_oportunidad_1": id_oportunidad_1,
             "id_oportunidad_2": id_oportunidad_2,
             "estado": "SIN_CONTACTOS",
+            "estado_duplicidad": "POSIBLE_DUPLICADO",
+            "estado_comercial": "SIN_CONTACTOS",
             "agente_prioritario": None,
             "requiere_revision": True,
             "mensaje": (
@@ -239,18 +198,13 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
                 "Se requiere revisión antes de asignar."
             )
         }
-
     todos_contactos.sort(key=lambda x: x["fecha"])
-
     primer_contacto = todos_contactos[0]
-
     agentes = {
         contacto["agente"]
         for contacto in todos_contactos
     }
-
     conflicto = len(agentes) > 1
-
     return {
         "ok": True,
         "id_oportunidad_1": id_oportunidad_1,
@@ -284,25 +238,18 @@ def validar_duplicado(
 ):
     """
     Comprueba si dos oportunidades son posibles duplicados.
-
     Requiere coordenadas exactamente iguales.
     No modifica registros ni asignaciones.
     """
-
     if id_oportunidad_1 == id_oportunidad_2:
         raise ValueError(
             "Las oportunidades deben ser diferentes"
         )
-    
-
     if not 0 <= umbral <= 1:
         raise ValueError(
             "El umbral debe estar entre 0 y 1"
         )
-    
-
     cur = conn.cursor()
-
     try:
         cur.execute("""
             SELECT
@@ -320,27 +267,21 @@ def validar_duplicado(
             id_oportunidad_1,
             id_oportunidad_2
         ))
-
         filas = cur.fetchall()
-
     finally:
         cur.close()
-
     if len(filas) != 2:
         return {
             "ok": False,
             "estado": "OPORTUNIDAD_NO_ENCONTRADA",
             "mensaje": "No se encontraron ambas oportunidades."
         }
-
     oportunidades = {
         fila[0]: fila
         for fila in filas
     }
-
     primera = oportunidades[id_oportunidad_1]
     segunda = oportunidades[id_oportunidad_2]
-
     (
         _, tipo1, desc1, lat1, lon1,
         inmueble1, habitaciones1, monto1
@@ -350,15 +291,12 @@ def validar_duplicado(
         _, tipo2, desc2, lat2, lon2,
         inmueble2, habitaciones2, monto2
     ) = segunda
-
     razones = []
-
     # 1. Tipo de operación
     if normalizar(tipo1) != normalizar(tipo2):
         razones.append(
             "Las oportunidades tienen tipos de operación diferentes."
         )
-
     # 2. Coordenadas obligatorias y exactamente iguales
     if (
         lat1 is None
@@ -369,7 +307,6 @@ def validar_duplicado(
         razones.append(
             "Una o ambas oportunidades no tienen coordenadas completas."
         )
-
     elif (
         Decimal(str(lat1)) != Decimal(str(lat2))
         or Decimal(str(lon1)) != Decimal(str(lon2))
@@ -377,39 +314,31 @@ def validar_duplicado(
         razones.append(
             "Las coordenadas geográficas son diferentes."
         )
-
     # 3. Tipo de inmueble
     if inmueble1 and inmueble2:
         if normalizar(inmueble1) != normalizar(inmueble2):
             razones.append(
                 "Los tipos de inmueble son diferentes."
             )
-
     # 4. Habitaciones
     if habitaciones1 is not None and habitaciones2 is not None:
         if habitaciones1 != habitaciones2:
             razones.append(
                 "La cantidad de habitaciones es diferente."
             )
-
     # 5. Similitud de descripciones
     puntuacion = similitud(desc1, desc2)
-
     if puntuacion < umbral:
         razones.append(
             "Las descripciones no alcanzan el umbral de similitud."
         )
-
     # 6. Precio informativo, no excluyente
     diferencia_monto = False
-
     if monto1 is not None and monto2 is not None:
         diferencia_monto = (
             Decimal(str(monto1)) != Decimal(str(monto2))
         )
-
     posible_duplicado = len(razones) == 0
-
     return {
         "ok": True,
         "id_oportunidad_1": id_oportunidad_1,
