@@ -254,3 +254,120 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             "Se identificó al agente con prioridad comercial."
         )
     }
+def validar_duplicado(
+    conn,
+    id_oportunidad_1,
+    id_oportunidad_2,
+    umbral=0.85
+):
+    """
+    Comprueba si dos oportunidades son posibles duplicados.
+
+    No modifica registros ni asignaciones.
+    """
+
+    if id_oportunidad_1 == id_oportunidad_2:
+        raise ValueError(
+            "Las oportunidades deben ser diferentes"
+        )
+
+    if not 0 <= umbral <= 1:
+        raise ValueError(
+            "El umbral debe estar entre 0 y 1"
+        )
+
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT
+                id,
+                tipo,
+                descripcion,
+                ubicacion,
+                monto
+            FROM oportunidades
+            WHERE id IN (%s, %s)
+        """, (
+            id_oportunidad_1,
+            id_oportunidad_2
+        ))
+
+        filas = cur.fetchall()
+
+    finally:
+        cur.close()
+
+    if len(filas) != 2:
+        return {
+            "ok": False,
+            "estado": "OPORTUNIDAD_NO_ENCONTRADA",
+            "mensaje": (
+                "No se encontraron ambas oportunidades."
+            )
+        }
+
+    oportunidades = {
+        fila[0]: fila
+        for fila in filas
+    }
+
+    primera = oportunidades[id_oportunidad_1]
+    segunda = oportunidades[id_oportunidad_2]
+
+    _, tipo1, desc1, zona1, monto1 = primera
+    _, tipo2, desc2, zona2, monto2 = segunda
+
+    razones = []
+
+    if normalizar(tipo1) != normalizar(tipo2):
+        razones.append(
+            "Las oportunidades tienen tipos de operación diferentes."
+        )
+
+    if (
+        not zona1
+        or not zona2
+        or normalizar(zona1) != normalizar(zona2)
+    ):
+        razones.append(
+            "Las ubicaciones no coinciden."
+        )
+
+    if monto1 is not None and monto2 is not None:
+        if Decimal(str(monto1)) != Decimal(str(monto2)):
+            razones.append(
+                "Los montos son diferentes."
+            )
+
+    puntuacion = similitud(desc1, desc2)
+
+    if puntuacion < umbral:
+        razones.append(
+            "Las descripciones no alcanzan el umbral de similitud."
+        )
+
+    posible_duplicado = len(razones) == 0
+
+    return {
+        "ok": True,
+        "id_oportunidad_1": id_oportunidad_1,
+        "id_oportunidad_2": id_oportunidad_2,
+        "posible_duplicado": posible_duplicado,
+        "similitud": round(puntuacion * 100, 2),
+        "umbral": umbral * 100,
+        "estado": (
+            "POSIBLE_DUPLICADO"
+            if posible_duplicado
+            else "NO_DUPLICADO"
+        ),
+        "razones": razones,
+        "mensaje": (
+            "Las oportunidades presentan características compatibles "
+            "con un posible duplicado."
+            if posible_duplicado
+            else
+            "Las oportunidades no cumplen los criterios "
+            "establecidos para considerarse duplicadas."
+        )
+    }
