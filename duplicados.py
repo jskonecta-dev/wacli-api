@@ -203,14 +203,8 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             ),
             "razones": validacion["razones"]
         }
-        proteccion_1 = consultar_proteccion_comercial(
-            conn, id_oportunidad_1
-        )
-   
-        proteccion_2 = consultar_proteccion_comercial(
-            conn, id_oportunidad_2
-        )
-
+    proteccion_1 = consultar_proteccion_comercial(conn, id_oportunidad_1)
+    proteccion_2 = consultar_proteccion_comercial(conn, id_oportunidad_2)
     def obtener_contactos(proteccion):
         contactos = []
 
