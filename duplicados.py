@@ -214,6 +214,12 @@ def evaluar_duplicado_comercial(conn, id_oportunidad_1, id_oportunidad_2):
             if conflicto
             else "PRIORIDAD_IDENTIFICADA"
         ),
+        "estado_duplicidad": "POSIBLE_DUPLICADO",
+        "estado_comercial": (
+            "CONFLICTO_COMERCIAL"
+            if conflicto
+            else "PRIORIDAD_IDENTIFICADA"
+        ),
         "agente_prioritario": primer_contacto["agente"],
         "fecha_primer_contacto": primer_contacto["fecha"],
         "id_match_origen": primer_contacto["id_match"],
