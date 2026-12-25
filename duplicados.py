@@ -668,3 +668,131 @@ def verificar_bloqueo_duplicado(conn, id_match, agente):
 
     finally:
         cur.close()
+def reportar_duplicado_manual(
+    conn,
+    id_oportunidad_1,
+    id_oportunidad_2,
+    agente,
+    motivo,
+    evidencias=None
+):
+    """
+    Registra un reporte manual de posible duplicidad.
+
+    No modifica reservas, contactos ni prioridades.
+    """
+
+    if id_oportunidad_1 == id_oportunidad_2:
+        raise ValueError(
+            "No se puede reportar una oportunidad contra si misma"
+        )
+
+    if not motivo or len(motivo.strip()) < 15:
+        raise ValueError(
+            "El motivo debe contener al menos 15 caracteres"
+        )
+
+    cur = conn.cursor()
+
+    try:
+        # Comprobar que ambas oportunidades existen
+        cur.execute("""
+            SELECT COUNT(*)
+            FROM oportunidades
+            WHERE id IN (%s, %s)
+        """, (
+            id_oportunidad_1,
+            id_oportunidad_2
+        ))
+
+        cantidad = cur.fetchone()[0]
+
+        if cantidad != 2:
+            raise ValueError(
+                "Una o ambas oportunidades no existen"
+            )
+
+        # Evitar reportes pendientes repetidos del mismo agente
+        cur.execute("""
+            SELECT id
+            FROM reportes_duplicados_manuales
+            WHERE agente_reporta = %s
+              AND estado IN (
+                  'REPORTADO',
+                  'VALIDACION_AUTOMATICA',
+                  'PENDIENTE_REVISION'
+              )
+              AND (
+                  (
+                      id_oportunidad_1 = %s
+                      AND id_oportunidad_2 = %s
+                  )
+                  OR
+                  (
+                      id_oportunidad_1 = %s
+                      AND id_oportunidad_2 = %s
+                  )
+              )
+            LIMIT 1
+        """, (
+            agente,
+            id_oportunidad_1,
+            id_oportunidad_2,
+            id_oportunidad_2,
+            id_oportunidad_1
+        ))
+
+        existente = cur.fetchone()
+
+        if existente:
+            return {
+                "ok": True,
+                "registrado": False,
+                "id_reporte": existente[0],
+                "mensaje": (
+                    "Ya existe un reporte pendiente "
+                    "de este agente para estas oportunidades."
+                )
+            }
+
+        # Registrar reporte sin bloquear oportunidades
+        cur.execute("""
+            INSERT INTO reportes_duplicados_manuales (
+                id_oportunidad_1,
+                id_oportunidad_2,
+                agente_reporta,
+                motivo,
+                evidencias,
+                estado
+            )
+            VALUES (%s, %s, %s, %s, %s, 'REPORTADO')
+            RETURNING id
+        """, (
+            id_oportunidad_1,
+            id_oportunidad_2,
+            agente,
+            motivo.strip(),
+            evidencias
+        ))
+
+        id_reporte = cur.fetchone()[0]
+
+        conn.commit()
+
+        return {
+            "ok": True,
+            "registrado": True,
+            "id_reporte": id_reporte,
+            "estado": "REPORTADO",
+            "mensaje": (
+                "Reporte recibido correctamente. "
+                "No se han modificado las gestiones comerciales."
+            )
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cur.close()
