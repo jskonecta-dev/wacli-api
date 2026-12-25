@@ -638,7 +638,7 @@ def verificar_bloqueo_duplicado(conn, id_match, agente):
 
             colaboracion = cur.fetchone()
 
-            if colaboracion:
+            if False:
                 continue
 
             return {
