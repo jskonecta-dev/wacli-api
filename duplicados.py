@@ -972,23 +972,16 @@ def validar_reporte_duplicado_manual(conn, id_reporte):
         cur.close()
 def verificar_evidencias_reporte_manual(conn, id_reporte):
     """
-    Verifica la procedencia de los mensajes originales
-    relacionados con un reporte manual de duplicidad.
+    Verifica evidencias originales de un reporte manual.
 
     SOLO LECTURA.
-
-    No modifica:
-    - Reservas
-    - Contactos
-    - Matches
-    - Prioridades comerciales
-    - Estados de reportes
+    No modifica reservas, contactos ni prioridades.
     """
 
     cur = conn.cursor()
 
     try:
-        # 1. Obtener el reporte manual
+        # 1. Obtener reporte
         cur.execute("""
             SELECT
                 id_oportunidad_1,
@@ -1006,20 +999,12 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
         if not reporte:
             return {
                 "ok": False,
-                "id_reporte": id_reporte,
                 "mensaje": "El reporte solicitado no existe."
             }
 
-        (
-            id1,
-            id2,
-            agente_reporta,
-            motivo,
-            evidencias,
-            estado_reporte
-        ) = reporte
+        id1, id2, agente, motivo, evidencias, estado = reporte
 
-        # 2. Consultar oportunidades y mensajes originales
+        # 2. Consultar oportunidades y mensajes
         cur.execute("""
             SELECT
                 o.id,
@@ -1033,10 +1018,8 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
                 m.text,
                 m.ts
             FROM oportunidades o
-
             LEFT JOIN messages m
                 ON m.message_id = o.message_id
-
             WHERE o.id IN (%s, %s)
             ORDER BY o.id
         """, (id1, id2))
@@ -1046,14 +1029,10 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
         if len(filas) != 2:
             return {
                 "ok": False,
-                "id_reporte": id_reporte,
-                "mensaje": (
-                    "No se encontraron ambas oportunidades."
-                )
+                "mensaje": "No se encontraron ambas oportunidades."
             }
 
         resultados = []
-
         mensajes_verificados = 0
 
         # 3. Analizar cada oportunidad
@@ -1078,23 +1057,19 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
             )
 
             chat_coincide = (
-                normalizar(chat_oportunidad)
-                == normalizar(chat_original)
+                normalizar(chat_oportunidad) == normalizar(chat_original)
                 if chat_oportunidad and chat_original
                 else None
             )
-                        remitente_coincide = (
-                normalizar(remitente_oportunidad)
-                == normalizar(remitente_original)
+
+            remitente_coincide = (
+                normalizar(remitente_oportunidad) == normalizar(remitente_original)
                 if remitente_oportunidad and remitente_original
                 else None
             )
 
             similitud_texto = (
-                round(
-                    similitud(descripcion, texto_original) * 100,
-                    2
-                )
+                round(similitud(descripcion, texto_original) * 100, 2)
                 if mensaje_encontrado
                 else None
             )
@@ -1116,30 +1091,24 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
                 "chat_coincide": chat_coincide,
                 "remitente_coincide": remitente_coincide,
                 "similitud_descripcion_original": similitud_texto,
-                "texto_original": (
-                    texto_original
-                    if mensaje_encontrado
-                    else None
-                ),
+                "texto_original": texto_original if mensaje_encontrado else None,
                 "fecha_original": fecha_original
             })
 
-        # 4. Clasificar evidencia
+        # 4. Clasificar evidencias
         if mensajes_verificados == 2:
             estado_evidencia = "EVIDENCIA_VERIFICADA"
-
         elif mensajes_verificados == 1:
             estado_evidencia = "EVIDENCIA_PARCIAL"
-
         else:
             estado_evidencia = "EVIDENCIA_NO_VERIFICABLE"
 
-        # 5. Devolver resultado sin modificar Neon
+        # 5. Respuesta
         return {
             "ok": True,
             "id_reporte": id_reporte,
-            "agente_reporta": agente_reporta,
-            "estado_reporte": estado_reporte,
+            "agente_reporta": agente,
+            "estado_reporte": estado,
             "estado_evidencia": estado_evidencia,
             "mensajes_verificados": mensajes_verificados,
             "total_oportunidades": len(resultados),
