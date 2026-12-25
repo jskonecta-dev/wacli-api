@@ -1083,3 +1083,77 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
                 if chat_oportunidad and chat_original
                 else None
             )
+                        remitente_coincide = (
+                normalizar(remitente_oportunidad)
+                == normalizar(remitente_original)
+                if remitente_oportunidad and remitente_original
+                else None
+            )
+
+            similitud_texto = (
+                round(
+                    similitud(descripcion, texto_original) * 100,
+                    2
+                )
+                if mensaje_encontrado
+                else None
+            )
+
+            procedencia_consistente = (
+                mensaje_encontrado
+                and chat_coincide is not False
+                and remitente_coincide is not False
+            )
+
+            if procedencia_consistente:
+                mensajes_verificados += 1
+
+            resultados.append({
+                "id_oportunidad": id_oportunidad,
+                "message_id": message_id,
+                "mensaje_original_encontrado": mensaje_encontrado,
+                "procedencia_consistente": procedencia_consistente,
+                "chat_coincide": chat_coincide,
+                "remitente_coincide": remitente_coincide,
+                "similitud_descripcion_original": similitud_texto,
+                "texto_original": (
+                    texto_original
+                    if mensaje_encontrado
+                    else None
+                ),
+                "fecha_original": fecha_original
+            })
+
+        # 4. Clasificar evidencia
+        if mensajes_verificados == 2:
+            estado_evidencia = "EVIDENCIA_VERIFICADA"
+
+        elif mensajes_verificados == 1:
+            estado_evidencia = "EVIDENCIA_PARCIAL"
+
+        else:
+            estado_evidencia = "EVIDENCIA_NO_VERIFICABLE"
+
+        # 5. Devolver resultado sin modificar Neon
+        return {
+            "ok": True,
+            "id_reporte": id_reporte,
+            "agente_reporta": agente_reporta,
+            "estado_reporte": estado_reporte,
+            "estado_evidencia": estado_evidencia,
+            "mensajes_verificados": mensajes_verificados,
+            "total_oportunidades": len(resultados),
+            "evidencia_declarada": {
+                "motivo": motivo,
+                "evidencias": evidencias
+            },
+            "evidencia_original": resultados,
+            "requiere_revision": True,
+            "mensaje": (
+                "Verificacion de procedencia completada. "
+                "No se han modificado derechos comerciales."
+            )
+        }
+
+    finally:
+        cur.close()
