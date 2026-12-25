@@ -1082,3 +1082,4 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
                 == normalizar(chat_original)
                 if chat_oportunidad and chat_original
                 else None
+            )
