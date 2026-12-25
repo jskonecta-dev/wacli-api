@@ -384,14 +384,18 @@ def registrar_duplicado_comercial(
     """
     Registra un posible duplicado comercial.
 
-    No modifica asignaciones ni reservas.
+    Guarda agentes y fechas de primeros contactos.
+    Actualiza los datos comerciales de casos pendientes
+    previamente registrados.
+
+    No modifica matches, contactos ni reservas.
     """
 
-    # Ordenar identificadores para mantener consistencia
+    # Ordenar identificadores
     id1 = min(id_oportunidad_1, id_oportunidad_2)
     id2 = max(id_oportunidad_1, id_oportunidad_2)
 
-    # Evaluar duplicidad y situación comercial
+    # Evaluar duplicidad y prioridad comercial
     evaluacion = evaluar_duplicado_comercial(
         conn,
         id1,
@@ -412,33 +416,86 @@ def registrar_duplicado_comercial(
             )
         }
 
-    # Obtener similitud
     validacion = validar_duplicado(conn, id1, id2)
 
-    similitud_valor = validacion["similitud"]
+    # Consultar gestiones de ambas oportunidades
+    proteccion_1 = consultar_proteccion_comercial(conn, id1)
+    proteccion_2 = consultar_proteccion_comercial(conn, id2)
 
-    # Registrar caso pendiente
+    def obtener_primer_contacto(proteccion):
+        contactos = []
+
+        for gestion in proteccion["gestiones"]:
+            if (
+                gestion["agente_contacto"]
+                and gestion["primer_contacto"]
+            ):
+                contactos.append({
+                    "agente": gestion["agente_contacto"],
+                    "fecha": gestion["primer_contacto"]
+                })
+
+        if not contactos:
+            return None, None
+
+        contactos.sort(key=lambda x: x["fecha"])
+
+        primero = contactos[0]
+
+        return primero["agente"], primero["fecha"]
+
+    agente_1, primer_contacto_1 = obtener_primer_contacto(
+        proteccion_1
+    )
+
+    agente_2, primer_contacto_2 = obtener_primer_contacto(
+        proteccion_2
+    )
+
     cur = conn.cursor()
 
     try:
+        # Insertar o actualizar solamente casos pendientes
         cur.execute("""
             INSERT INTO duplicados_oportunidades (
                 id_oportunidad_1,
                 id_oportunidad_2,
                 similitud,
                 estado,
+                agente_1,
+                agente_2,
+                primer_contacto_1,
+                primer_contacto_2,
                 agente_prioritario
             )
-            VALUES (%s, %s, %s, %s, %s)
+            VALUES (
+                %s, %s, %s, 'PENDIENTE',
+                %s, %s, %s, %s, %s
+            )
 
-            ON CONFLICT DO NOTHING
+            ON CONFLICT (
+                (LEAST(id_oportunidad_1, id_oportunidad_2)),
+                (GREATEST(id_oportunidad_1, id_oportunidad_2))
+            )
+
+            DO UPDATE SET
+                agente_1 = EXCLUDED.agente_1,
+                agente_2 = EXCLUDED.agente_2,
+                primer_contacto_1 = EXCLUDED.primer_contacto_1,
+                primer_contacto_2 = EXCLUDED.primer_contacto_2,
+                agente_prioritario = EXCLUDED.agente_prioritario
+
+            WHERE duplicados_oportunidades.estado = 'PENDIENTE'
 
             RETURNING id
         """, (
             id1,
             id2,
-            similitud_valor,
-            "PENDIENTE",
+            validacion["similitud"],
+            agente_1,
+            agente_2,
+            primer_contacto_1,
+            primer_contacto_2,
             evaluacion.get("agente_prioritario")
         ))
 
@@ -452,22 +509,26 @@ def registrar_duplicado_comercial(
                 "registrado": True,
                 "id_duplicado": fila[0],
                 "estado": "PENDIENTE",
+                "agente_1": agente_1,
+                "agente_2": agente_2,
+                "primer_contacto_1": primer_contacto_1,
+                "primer_contacto_2": primer_contacto_2,
                 "agente_prioritario": evaluacion.get(
                     "agente_prioritario"
                 ),
                 "mensaje": (
-                    "Posible duplicado registrado "
-                    "para revisión comercial."
+                    "Registro de duplicidad comercial "
+                    "guardado correctamente."
                 )
             }
 
         return {
             "ok": True,
             "registrado": False,
-            "estado": "YA_REGISTRADO",
+            "estado": "YA_REVISADO",
             "mensaje": (
-                "Esta pareja de oportunidades "
-                "ya está registrada."
+                "El caso ya existe y no está pendiente. "
+                "No se modificó la decisión registrada."
             )
         }
 
