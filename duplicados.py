@@ -376,3 +376,104 @@ def validar_duplicado(
             "establecidos para considerarse duplicadas."
         )
     }
+def registrar_duplicado_comercial(
+    conn,
+    id_oportunidad_1,
+    id_oportunidad_2
+):
+    """
+    Registra un posible duplicado comercial.
+
+    No modifica asignaciones ni reservas.
+    """
+
+    # Ordenar identificadores para mantener consistencia
+    id1 = min(id_oportunidad_1, id_oportunidad_2)
+    id2 = max(id_oportunidad_1, id_oportunidad_2)
+
+    # Evaluar duplicidad y situación comercial
+    evaluacion = evaluar_duplicado_comercial(
+        conn,
+        id1,
+        id2
+    )
+
+    if not evaluacion["ok"]:
+        return evaluacion
+
+    if evaluacion["estado_duplicidad"] != "POSIBLE_DUPLICADO":
+        return {
+            "ok": True,
+            "registrado": False,
+            "estado": "NO_DUPLICADO",
+            "mensaje": (
+                "Las oportunidades no cumplen los criterios "
+                "de duplicidad. No se registra el caso."
+            )
+        }
+
+    # Obtener similitud
+    validacion = validar_duplicado(conn, id1, id2)
+
+    similitud_valor = validacion["similitud"]
+
+    # Registrar caso pendiente
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            INSERT INTO duplicados_oportunidades (
+                id_oportunidad_1,
+                id_oportunidad_2,
+                similitud,
+                estado,
+                agente_prioritario
+            )
+            VALUES (%s, %s, %s, %s, %s)
+
+            ON CONFLICT DO NOTHING
+
+            RETURNING id
+        """, (
+            id1,
+            id2,
+            similitud_valor,
+            "PENDIENTE",
+            evaluacion.get("agente_prioritario")
+        ))
+
+        fila = cur.fetchone()
+
+        conn.commit()
+
+        if fila:
+            return {
+                "ok": True,
+                "registrado": True,
+                "id_duplicado": fila[0],
+                "estado": "PENDIENTE",
+                "agente_prioritario": evaluacion.get(
+                    "agente_prioritario"
+                ),
+                "mensaje": (
+                    "Posible duplicado registrado "
+                    "para revisión comercial."
+                )
+            }
+
+        return {
+            "ok": True,
+            "registrado": False,
+            "estado": "YA_REGISTRADO",
+            "mensaje": (
+                "Esta pareja de oportunidades "
+                "ya está registrada."
+            )
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cur.close()
