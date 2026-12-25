@@ -27,7 +27,7 @@ import matches
 from pipeline import actualizar_oportunidades
 import json
 from duplicados import evaluar_duplicado_comercial, registrar_duplicado_comercial
-from duplicados import verificar_bloqueo_duplicado
+from duplicados import verificar_bloqueo_duplicado, reportar_duplicado_manual
 
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -1486,5 +1486,47 @@ def verificar_bloqueo_duplicado_endpoint(
             id_match,
             agente
         )
+    finally:
+        conn.close()
+# -----------------------------------------
+# REPORTAR POSIBLE DUPLICADO MANUALMENTE
+# -----------------------------------------
+
+@app.post("/reportar_duplicado_manual")
+def reportar_duplicado_manual_endpoint(
+    data: dict = Body(...),
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_comercial)
+):
+
+    # Validar autenticacion
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token no proporcionado"
+        )
+
+    # Identificar al agente desde el JWT
+    usuario = verificar_token(
+        authorization=f"Bearer {credenciales.credentials}"
+    )
+
+    conn = get_conn()
+
+    try:
+        return reportar_duplicado_manual(
+            conn=conn,
+            id_oportunidad_1=data["id_oportunidad_1"],
+            id_oportunidad_2=data["id_oportunidad_2"],
+            agente=usuario["usuario"],
+            motivo=data["motivo"],
+            evidencias=data.get("evidencias")
+        )
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+
     finally:
         conn.close()
