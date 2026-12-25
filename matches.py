@@ -1,5 +1,6 @@
 import psycopg2
 import os
+from duplicados import verificar_bloqueo_duplicado
 
 
 def get_connection():
@@ -172,7 +173,7 @@ def registrar_contacto(
 
         dias_reserva = configuracion[0]
 
-        # 2. Verificar oportunidad y bloquear su gestion
+        # 2. Bloqueo transaccional del match
         cur.execute("""
             SELECT
                 m.estado,
@@ -200,14 +201,11 @@ def registrar_contacto(
                 "No se pueden registrar contactos en esta oportunidad"
             )
 
-        # 4. Consultar hora actual de la base de datos
-        cur.execute("""
-            SELECT LOCALTIMESTAMP
-        """)
-
+        # 4. Consultar hora actual
+        cur.execute("SELECT LOCALTIMESTAMP")
         ahora = cur.fetchone()[0]
 
-        # 5. Verificar si existe colaboracion aprobada
+        # 5. Verificar colaboracion aprobada
         cur.execute("""
             SELECT 1
             FROM colaboraciones_matches
@@ -224,7 +222,7 @@ def registrar_contacto(
 
         colaborador_autorizado = cur.fetchone() is not None
 
-        # 6. Comprobar reserva
+        # 6. Comprobar reserva existente
         if responsable is not None:
 
             if vencimiento is None or vencimiento <= ahora:
@@ -237,7 +235,24 @@ def registrar_contacto(
                     "Esta oportunidad esta reservada por otro agente"
                 )
 
-        # 7. Calcular vencimiento de reserva
+        # 7. Verificar proteccion comercial por duplicados
+        proteccion = verificar_bloqueo_duplicado(
+            conn,
+            id_match,
+            agente
+        )
+
+        if not proteccion["ok"]:
+            raise ValueError(
+                proteccion["mensaje"]
+            )
+
+        if not proteccion["permitido"]:
+            raise ValueError(
+                proteccion["mensaje"]
+            )
+
+        # 8. Calcular vencimiento de reserva
         cur.execute("""
             SELECT
                 LOCALTIMESTAMP + (%s * INTERVAL '1 day')
@@ -245,7 +260,7 @@ def registrar_contacto(
 
         nuevo_vencimiento = cur.fetchone()[0]
 
-        # 8. Registrar el contacto
+        # 9. Registrar contacto
         cur.execute("""
             INSERT INTO contactos_matches (
                 id_match,
@@ -272,7 +287,7 @@ def registrar_contacto(
 
         id_contacto = cur.fetchone()[0]
 
-        # 9. Asignar o renovar reserva
+        # 10. Asignar o renovar reserva
         cur.execute("""
             UPDATE gestion_matches
             SET
@@ -296,7 +311,7 @@ def registrar_contacto(
             id_match
         ))
 
-        # 10. Confirmar todos los cambios
+        # 11. Confirmar transaccion
         conn.commit()
 
         return {
