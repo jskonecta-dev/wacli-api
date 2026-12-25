@@ -27,6 +27,7 @@ import matches
 from pipeline import actualizar_oportunidades
 import json
 from duplicados import evaluar_duplicado_comercial, registrar_duplicado_comercial
+from duplicados import verificar_bloqueo_duplicado
 
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -1472,3 +1473,4 @@ def registrar_duplicado_comercial_endpoint(
         )
     finally:
         conn.close()
+from duplicados import verificar_bloqueo_duplicado
