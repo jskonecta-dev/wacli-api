@@ -970,3 +970,115 @@ def validar_reporte_duplicado_manual(conn, id_reporte):
 
     finally:
         cur.close()
+def verificar_evidencias_reporte_manual(conn, id_reporte):
+    """
+    Verifica la procedencia de los mensajes originales
+    relacionados con un reporte manual de duplicidad.
+
+    SOLO LECTURA.
+
+    No modifica:
+    - Reservas
+    - Contactos
+    - Matches
+    - Prioridades comerciales
+    - Estados de reportes
+    """
+
+    cur = conn.cursor()
+
+    try:
+        # 1. Obtener el reporte manual
+        cur.execute("""
+            SELECT
+                id_oportunidad_1,
+                id_oportunidad_2,
+                agente_reporta,
+                motivo,
+                evidencias,
+                estado
+            FROM reportes_duplicados_manuales
+            WHERE id = %s
+        """, (id_reporte,))
+
+        reporte = cur.fetchone()
+
+        if not reporte:
+            return {
+                "ok": False,
+                "id_reporte": id_reporte,
+                "mensaje": "El reporte solicitado no existe."
+            }
+
+        (
+            id1,
+            id2,
+            agente_reporta,
+            motivo,
+            evidencias,
+            estado_reporte
+        ) = reporte
+
+        # 2. Consultar oportunidades y mensajes originales
+        cur.execute("""
+            SELECT
+                o.id,
+                o.message_id,
+                o.chat_name,
+                o.sender_name,
+                o.descripcion,
+                m.message_id,
+                m.chat_name,
+                m.sender_name,
+                m.text,
+                m.ts
+            FROM oportunidades o
+
+            LEFT JOIN messages m
+                ON m.message_id = o.message_id
+
+            WHERE o.id IN (%s, %s)
+            ORDER BY o.id
+        """, (id1, id2))
+
+        filas = cur.fetchall()
+
+        if len(filas) != 2:
+            return {
+                "ok": False,
+                "id_reporte": id_reporte,
+                "mensaje": (
+                    "No se encontraron ambas oportunidades."
+                )
+            }
+
+        resultados = []
+
+        mensajes_verificados = 0
+
+        # 3. Analizar cada oportunidad
+        for fila in filas:
+
+            (
+                id_oportunidad,
+                message_id,
+                chat_oportunidad,
+                remitente_oportunidad,
+                descripcion,
+                message_id_original,
+                chat_original,
+                remitente_original,
+                texto_original,
+                fecha_original
+            ) = fila
+
+            mensaje_encontrado = (
+                message_id_original is not None
+                and bool(texto_original)
+            )
+
+            chat_coincide = (
+                normalizar(chat_oportunidad)
+                == normalizar(chat_original)
+                if chat_oportunidad and chat_original
+                else None
