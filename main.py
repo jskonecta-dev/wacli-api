@@ -29,6 +29,7 @@ import json
 from duplicados import evaluar_duplicado_comercial, registrar_duplicado_comercial
 from duplicados import verificar_bloqueo_duplicado, reportar_duplicado_manual
 from duplicados import validar_reporte_duplicado_manual
+from duplicados import verificar_evidencias_reporte_manual
 
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -1557,6 +1558,36 @@ def validar_reporte_duplicado_manual_endpoint(
 
     try:
         return validar_reporte_duplicado_manual(
+            conn,
+            id_reporte
+        )
+
+    finally:
+        conn.close()
+# -----------------------------------------
+# VERIFICAR EVIDENCIAS DE REPORTE MANUAL
+# -----------------------------------------
+
+@app.get("/verificar_evidencias_reporte_manual")
+def verificar_evidencias_reporte_manual_endpoint(
+    id_reporte: int,
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_comercial)
+):
+
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token no proporcionado"
+        )
+
+    usuario = verificar_token(
+        authorization=f"Bearer {credenciales.credentials}"
+    )
+
+    conn = get_conn()
+
+    try:
+        return verificar_evidencias_reporte_manual(
             conn,
             id_reporte
         )
