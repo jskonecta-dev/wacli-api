@@ -1473,4 +1473,18 @@ def registrar_duplicado_comercial_endpoint(
         )
     finally:
         conn.close()
-from duplicados import verificar_bloqueo_duplicado
+@app.get("/verificar_bloqueo_duplicado")
+def verificar_bloqueo_duplicado_endpoint(
+    id_match: int,
+    agente: str
+):
+    conn = get_conn()
+
+    try:
+        return verificar_bloqueo_duplicado(
+            conn,
+            id_match,
+            agente
+        )
+    finally:
+        conn.close()
