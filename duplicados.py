@@ -796,3 +796,177 @@ def reportar_duplicado_manual(
 
     finally:
         cur.close()
+def validar_reporte_duplicado_manual(conn, id_reporte):
+    """
+    Analiza un reporte manual de posible duplicidad.
+
+    Solo lectura.
+    No modifica estados, contactos, reservas ni prioridades.
+    """
+
+    cur = conn.cursor()
+
+    try:
+        # 1. Consultar el reporte
+        cur.execute("""
+            SELECT
+                id_oportunidad_1,
+                id_oportunidad_2,
+                agente_reporta,
+                motivo,
+                evidencias,
+                estado
+            FROM reportes_duplicados_manuales
+            WHERE id = %s
+        """, (id_reporte,))
+
+        reporte = cur.fetchone()
+
+        if not reporte:
+            return {
+                "ok": False,
+                "mensaje": "El reporte solicitado no existe."
+            }
+
+        id1, id2, agente, motivo, evidencias, estado = reporte
+
+        # 2. Consultar las oportunidades
+        cur.execute("""
+            SELECT
+                id,
+                tipo,
+                descripcion,
+                latitud,
+                longitud,
+                tipo_inmueble,
+                habitaciones
+            FROM oportunidades
+            WHERE id IN (%s, %s)
+        """, (id1, id2))
+
+        filas = cur.fetchall()
+
+        if len(filas) != 2:
+            return {
+                "ok": False,
+                "mensaje": (
+                    "No se encontraron ambas oportunidades."
+                )
+            }
+
+        oportunidades = {
+            fila[0]: fila
+            for fila in filas
+        }
+
+        primera = oportunidades[id1]
+        segunda = oportunidades[id2]
+
+        (
+            _, tipo1, desc1, lat1, lon1,
+            inmueble1, habitaciones1
+        ) = primera
+
+        (
+            _, tipo2, desc2, lat2, lon2,
+            inmueble2, habitaciones2
+        ) = segunda
+
+        # 3. Analizar coincidencias
+        criterios = {}
+
+        criterios["misma_operacion"] = (
+            normalizar(tipo1) == normalizar(tipo2)
+        )
+
+        criterios["mismas_coordenadas"] = (
+            lat1 is not None
+            and lon1 is not None
+            and lat2 is not None
+            and lon2 is not None
+            and Decimal(str(lat1)) == Decimal(str(lat2))
+            and Decimal(str(lon1)) == Decimal(str(lon2))
+        )
+
+        criterios["mismo_tipo_inmueble"] = (
+            normalizar(inmueble1) == normalizar(inmueble2)
+            if inmueble1 and inmueble2
+            else None
+        )
+
+        criterios["mismas_habitaciones"] = (
+            habitaciones1 == habitaciones2
+            if habitaciones1 is not None
+            and habitaciones2 is not None
+            else None
+        )
+
+        puntuacion = similitud(desc1, desc2)
+
+        # 4. Clasificar indicios
+        coincidencias = sum(
+            1 for valor in criterios.values()
+            if valor is True
+        )
+
+        datos_disponibles = sum(
+            1 for valor in criterios.values()
+            if valor is not None
+        )
+
+        if datos_disponibles < 3:
+            nivel = "DATOS_INSUFICIENTES"
+
+        elif coincidencias == 4 and puntuacion >= 0.85:
+            nivel = "INDICIOS_ALTOS"
+
+        elif coincidencias >= 3 and puntuacion >= 0.65:
+            nivel = "INDICIOS_MEDIOS"
+
+        else:
+            nivel = "INDICIOS_BAJOS"
+
+        # 5. Buscar expediente automatico existente
+        cur.execute("""
+            SELECT id, estado
+            FROM duplicados_oportunidades
+            WHERE
+                (
+                    id_oportunidad_1 = %s
+                    AND id_oportunidad_2 = %s
+                )
+                OR
+                (
+                    id_oportunidad_1 = %s
+                    AND id_oportunidad_2 = %s
+                )
+            LIMIT 1
+        """, (id1, id2, id2, id1))
+
+        duplicado = cur.fetchone()
+
+        return {
+            "ok": True,
+            "id_reporte": id_reporte,
+            "agente_reporta": agente,
+            "estado_reporte": estado,
+            "nivel_indicios": nivel,
+            "similitud": round(puntuacion * 100, 2),
+            "criterios": criterios,
+            "expediente_automatico": (
+                {
+                    "id": duplicado[0],
+                    "estado": duplicado[1]
+                }
+                if duplicado
+                else None
+            ),
+            "requiere_revision": True,
+            "mensaje": (
+                "Analisis tecnico completado. "
+                "El reporte no modifica derechos comerciales."
+            )
+        }
+
+    finally:
+        cur.close()
