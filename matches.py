@@ -220,7 +220,7 @@ def registrar_contacto(
             agente
         ))
 
-        colaborador_autorizado = cur.fetchone() is not None
+        colaborador_autorizado = False
 
         # 6. Comprobar reserva existente
         if responsable is not None:
