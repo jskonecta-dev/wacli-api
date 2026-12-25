@@ -538,3 +538,133 @@ def registrar_duplicado_comercial(
 
     finally:
         cur.close()
+def verificar_bloqueo_duplicado(conn, id_match, agente):
+    """
+    Verifica si un agente puede gestionar un match
+    relacionado con posibles duplicados pendientes.
+
+    No modifica registros ni reservas.
+    """
+
+    cur = conn.cursor()
+
+    try:
+        # 1. Comprobar que el match existe
+        cur.execute("""
+            SELECT oportunidad_a, oportunidad_b
+            FROM matches
+            WHERE id = %s
+        """, (id_match,))
+
+        match = cur.fetchone()
+
+        if not match:
+            return {
+                "ok": False,
+                "permitido": False,
+                "motivo": "MATCH_NO_ENCONTRADO",
+                "mensaje": "El match solicitado no existe."
+            }
+
+        oportunidad_a, oportunidad_b = match
+
+        # 2. Buscar duplicados pendientes relacionados
+        cur.execute("""
+            SELECT
+                id,
+                agente_prioritario
+            FROM duplicados_oportunidades
+            WHERE estado = 'PENDIENTE'
+              AND (
+                  id_oportunidad_1 IN (%s, %s)
+                  OR id_oportunidad_2 IN (%s, %s)
+              )
+            ORDER BY id
+        """, (
+            oportunidad_a,
+            oportunidad_b,
+            oportunidad_a,
+            oportunidad_b
+        ))
+
+        duplicados = cur.fetchall()
+
+        if not duplicados:
+            return {
+                "ok": True,
+                "permitido": True,
+                "motivo": "SIN_DUPLICADOS_PENDIENTES",
+                "id_duplicado": None,
+                "agente_prioritario": None,
+                "mensaje": (
+                    "No existen duplicados pendientes "
+                    "relacionados con este match."
+                )
+            }
+
+        # 3. Evaluar cada duplicado pendiente
+        for id_duplicado, agente_prioritario in duplicados:
+
+            if agente_prioritario is None:
+                return {
+                    "ok": True,
+                    "permitido": False,
+                    "motivo": "PENDIENTE_REVISION",
+                    "id_duplicado": id_duplicado,
+                    "agente_prioritario": None,
+                    "mensaje": (
+                        "Existe un posible duplicado pendiente "
+                        "de revisión comercial."
+                    )
+                }
+
+            if agente == agente_prioritario:
+                continue
+
+            # 4. Comprobar colaboración aprobada
+            cur.execute("""
+                SELECT 1
+                FROM colaboraciones_matches
+                WHERE id_match = %s
+                  AND estado = 'APROBADA'
+                  AND agente_colaborador = %s
+                  AND agente_principal = %s
+                LIMIT 1
+            """, (
+                id_match,
+                agente,
+                agente_prioritario
+            ))
+
+            colaboracion = cur.fetchone()
+
+            if colaboracion:
+                continue
+
+            return {
+                "ok": True,
+                "permitido": False,
+                "motivo": "PRIORIDAD_OTRO_AGENTE",
+                "id_duplicado": id_duplicado,
+                "agente_prioritario": agente_prioritario,
+                "mensaje": (
+                    "La oportunidad esta relacionada con un "
+                    "posible duplicado gestionado por otro agente."
+                )
+            }
+
+        # 5. Todas las verificaciones fueron satisfactorias
+        return {
+            "ok": True,
+            "permitido": True,
+            "motivo": "AUTORIZADO",
+            "id_duplicado": None,
+            "agente_prioritario": agente,
+            "mensaje": (
+                "El agente puede continuar con la gestion, "
+                "sujeto a las reglas normales de reserva."
+            )
+        }
+
+    finally:
+        cur.close()
