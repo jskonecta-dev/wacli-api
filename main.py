@@ -26,7 +26,8 @@ from matches import cerrar_match, descartar_match, consultar_oportunidades
 import matches
 from pipeline import actualizar_oportunidades
 import json
-from duplicados import evaluar_duplicado_comercial
+from duplicados import evaluar_duplicado_comercial, registrar_duplicado_comercial
+
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 app = FastAPI()
