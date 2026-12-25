@@ -1456,3 +1456,18 @@ def evaluar_duplicado_comercial_endpoint(
         )
     finally:
         conn.close()
+@app.post("/registrar_duplicado_comercial")
+def registrar_duplicado_comercial_endpoint(
+    id_oportunidad_1: int,
+    id_oportunidad_2: int
+):
+    conn = get_conn()
+
+    try:
+        return registrar_duplicado_comercial(
+            conn,
+            id_oportunidad_1,
+            id_oportunidad_2
+        )
+    finally:
+        conn.close()
