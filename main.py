@@ -1655,7 +1655,7 @@ def obtener_reportes_pendientes_gerente(
         )
 
     # 4. Consultar permisos actuales del usuario
-    conn = get_connection()
+    conn = get_conn()
 
     try:
         cur = conn.cursor()
