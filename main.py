@@ -1618,14 +1618,81 @@ def evaluar_compatibilidad_duplicado(tipo_1, tipo_2):
         "motivo": "CONTINUAR_EVALUACION"
     }
 @app.get("/gerente/reportes-duplicados-pendientes")
-def obtener_reportes_pendientes_gerente():
+def obtener_reportes_pendientes_gerente(
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_registro)
+):
+    # 1. Comprobar que se recibió un token
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token requerido"
+        )
 
+    # 2. Comprobar configuración JWT
+    jwt_secret = os.getenv("JWT_SECRET")
+
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+
+    # 3. Validar token e identificar usuario
+    try:
+        payload = jwt.decode(
+            credenciales.credentials,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]}
+        )
+
+        id_usuario = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="Token inválido o vencido"
+        )
+
+    # 4. Consultar permisos actuales del usuario
     conn = get_connection()
 
     try:
+        cur = conn.cursor()
+
+        try:
+            cur.execute("""
+                SELECT rol, activo
+                FROM usuarios_autorizados
+                WHERE id = %s
+            """, (id_usuario,))
+
+            usuario = cur.fetchone()
+
+        finally:
+            cur.close()
+
+        # 5. Verificar usuario activo
+        if not usuario or not usuario[1]:
+            raise HTTPException(
+                status_code=403,
+                detail="Usuario no autorizado"
+            )
+
+        rol = usuario[0]
+
+        # 6. Permitir únicamente al administrador
+        if rol != "ADMIN":
+            raise HTTPException(
+                status_code=403,
+                detail="Acceso exclusivo del gerente"
+            )
+
+        # 7. Obtener reportes pendientes
         resultado = listar_reportes_pendientes_gerente(conn)
 
         return resultado
 
     finally:
         conn.close()
+
