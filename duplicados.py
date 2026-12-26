@@ -1221,3 +1221,107 @@ def validar_reporte_duplicado_manual(conn, id_reporte):
 
     finally:
         cur.close()
+def listar_reportes_pendientes_gerente(conn):
+    """
+    Lista los reportes manuales pendientes
+    de intervencion del gerente.
+
+    SOLO LECTURA.
+    No modifica reportes, oportunidades,
+    reservas ni derechos comerciales.
+    """
+
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT
+                r.id,
+                r.fecha_reporte,
+                r.agente_reporta,
+                r.motivo,
+                r.evidencias,
+                r.estado,
+
+                r.id_oportunidad_1,
+                o1.tipo,
+                o1.descripcion,
+
+                r.id_oportunidad_2,
+                o2.tipo,
+                o2.descripcion
+
+            FROM reportes_duplicados_manuales r
+
+            LEFT JOIN oportunidades o1
+                ON o1.id = r.id_oportunidad_1
+
+            LEFT JOIN oportunidades o2
+                ON o2.id = r.id_oportunidad_2
+
+            WHERE
+                r.estado = 'REPORTADO'
+                AND r.decision IS NULL
+
+            ORDER BY
+                r.fecha_reporte ASC,
+                r.id ASC
+        """)
+
+        filas = cur.fetchall()
+
+        reportes = []
+
+        for fila in filas:
+
+            (
+                id_reporte,
+                fecha_reporte,
+                agente_reporta,
+                motivo,
+                evidencias,
+                estado,
+
+                id_oportunidad_1,
+                tipo_1,
+                descripcion_1,
+
+                id_oportunidad_2,
+                tipo_2,
+                descripcion_2
+
+            ) = fila
+
+            reportes.append({
+                "id_reporte": id_reporte,
+                "fecha_reporte": (
+                    fecha_reporte.isoformat()
+                    if fecha_reporte
+                    else None
+                ),
+                "agente_reporta": agente_reporta,
+                "motivo": motivo,
+                "evidencias": evidencias,
+                "estado": estado,
+
+                "oportunidad_1": {
+                    "id": id_oportunidad_1,
+                    "tipo": tipo_1,
+                    "descripcion": descripcion_1
+                },
+
+                "oportunidad_2": {
+                    "id": id_oportunidad_2,
+                    "tipo": tipo_2,
+                    "descripcion": descripcion_2
+                }
+            })
+
+        return {
+            "ok": True,
+            "total_pendientes": len(reportes),
+            "reportes": reportes
+        }
+
+    finally:
+        cur.close()
