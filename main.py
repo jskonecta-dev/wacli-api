@@ -30,6 +30,7 @@ from duplicados import evaluar_duplicado_comercial, registrar_duplicado_comercia
 from duplicados import verificar_bloqueo_duplicado, reportar_duplicado_manual
 from duplicados import validar_reporte_duplicado_manual
 from duplicados import verificar_evidencias_reporte_manual
+from duplicados import listar_reportes_pendientes_gerente
 
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -1616,3 +1617,15 @@ def evaluar_compatibilidad_duplicado(tipo_1, tipo_2):
         "compatible": True,
         "motivo": "CONTINUAR_EVALUACION"
     }
+@app.get("/gerente/reportes-duplicados-pendientes")
+def obtener_reportes_pendientes_gerente():
+
+    conn = get_connection()
+
+    try:
+        resultado = listar_reportes_pendientes_gerente(conn)
+
+        return resultado
+
+    finally:
+        conn.close()
