@@ -1126,3 +1126,25 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
 
     finally:
         cur.close()
+def evaluar_compatibilidad_duplicado(tipo_1, tipo_2):
+    tipo_1 = (tipo_1 or "").strip().upper()
+    tipo_2 = (tipo_2 or "").strip().upper()
+
+    tipos_validos = {"BUSCO", "VENDO"}
+
+    if tipo_1 not in tipos_validos or tipo_2 not in tipos_validos:
+        return {
+            "compatible": None,
+            "motivo": "TIPO_INDETERMINADO"
+        }
+
+    if tipo_1 != tipo_2:
+        return {
+            "compatible": False,
+            "motivo": "TIPOS_INCOMPATIBLES"
+        }
+
+    return {
+        "compatible": True,
+        "motivo": "CONTINUAR_EVALUACION"
+    }
