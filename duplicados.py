@@ -796,186 +796,13 @@ def reportar_duplicado_manual(
 
     finally:
         cur.close()
-def validar_reporte_duplicado_manual(conn, id_reporte):
-    """
-    Analiza un reporte manual de posible duplicidad.
-
-    Solo lectura.
-    No modifica estados, contactos, reservas ni prioridades.
-    """
-
-    cur = conn.cursor()
-
-    try:
-        # 1. Consultar el reporte
-        cur.execute("""
-            SELECT
-                id_oportunidad_1,
-                id_oportunidad_2,
-                agente_reporta,
-                motivo,
-                evidencias,
-                estado
-            FROM reportes_duplicados_manuales
-            WHERE id = %s
-        """, (id_reporte,))
-
-        reporte = cur.fetchone()
-
-        if not reporte:
-            return {
-                "ok": False,
-                "mensaje": "El reporte solicitado no existe."
-            }
-
-        id1, id2, agente, motivo, evidencias, estado = reporte
-
-        # 2. Consultar las oportunidades
-        cur.execute("""
-            SELECT
-                id,
-                tipo,
-                descripcion,
-                latitud,
-                longitud,
-                tipo_inmueble,
-                habitaciones
-            FROM oportunidades
-            WHERE id IN (%s, %s)
-        """, (id1, id2))
-
-        filas = cur.fetchall()
-
-        if len(filas) != 2:
-            return {
-                "ok": False,
-                "mensaje": (
-                    "No se encontraron ambas oportunidades."
-                )
-            }
-
-        oportunidades = {
-            fila[0]: fila
-            for fila in filas
-        }
-
-        primera = oportunidades[id1]
-        segunda = oportunidades[id2]
-
-        (
-            _, tipo1, desc1, lat1, lon1,
-            inmueble1, habitaciones1
-        ) = primera
-
-        (
-            _, tipo2, desc2, lat2, lon2,
-            inmueble2, habitaciones2
-        ) = segunda
-
-        # 3. Analizar coincidencias
-        criterios = {}
-
-        criterios["misma_operacion"] = (
-            normalizar(tipo1) == normalizar(tipo2)
-        )
-
-        criterios["mismas_coordenadas"] = (
-            lat1 is not None
-            and lon1 is not None
-            and lat2 is not None
-            and lon2 is not None
-            and Decimal(str(lat1)) == Decimal(str(lat2))
-            and Decimal(str(lon1)) == Decimal(str(lon2))
-        )
-
-        criterios["mismo_tipo_inmueble"] = (
-            normalizar(inmueble1) == normalizar(inmueble2)
-            if inmueble1 and inmueble2
-            else None
-        )
-
-        criterios["mismas_habitaciones"] = (
-            habitaciones1 == habitaciones2
-            if habitaciones1 is not None
-            and habitaciones2 is not None
-            else None
-        )
-
-        puntuacion = similitud(desc1, desc2)
-
-        # 4. Clasificar indicios
-        coincidencias = sum(
-            1 for valor in criterios.values()
-            if valor is True
-        )
-
-        datos_disponibles = sum(
-            1 for valor in criterios.values()
-            if valor is not None
-        )
-
-        if datos_disponibles < 3:
-            nivel = "DATOS_INSUFICIENTES"
-
-        elif coincidencias == 4 and puntuacion >= 0.85:
-            nivel = "INDICIOS_ALTOS"
-
-        elif coincidencias >= 3 and puntuacion >= 0.65:
-            nivel = "INDICIOS_MEDIOS"
-
-        else:
-            nivel = "INDICIOS_BAJOS"
-
-        # 5. Buscar expediente automatico existente
-        cur.execute("""
-            SELECT id, estado
-            FROM duplicados_oportunidades
-            WHERE
-                (
-                    id_oportunidad_1 = %s
-                    AND id_oportunidad_2 = %s
-                )
-                OR
-                (
-                    id_oportunidad_1 = %s
-                    AND id_oportunidad_2 = %s
-                )
-            LIMIT 1
-        """, (id1, id2, id2, id1))
-
-        duplicado = cur.fetchone()
-
-        return {
-            "ok": True,
-            "id_reporte": id_reporte,
-            "agente_reporta": agente,
-            "estado_reporte": estado,
-            "nivel_indicios": nivel,
-            "similitud": round(puntuacion * 100, 2),
-            "criterios": criterios,
-            "expediente_automatico": (
-                {
-                    "id": duplicado[0],
-                    "estado": duplicado[1]
-                }
-                if duplicado
-                else None
-            ),
-            "requiere_revision": True,
-            "mensaje": (
-                "Analisis tecnico completado. "
-                "El reporte no modifica derechos comerciales."
-            )
-        }
-
-    finally:
-        cur.close()
 def verificar_evidencias_reporte_manual(conn, id_reporte):
     """
-    Verifica evidencias originales de un reporte manual.
+    Verifica las evidencias originales y evalúa la
+    compatibilidad comercial de un reporte manual.
 
     SOLO LECTURA.
-    No modifica reservas, contactos ni prioridades.
+    No modifica reportes, reservas, contactos ni prioridades.
     """
 
     cur = conn.cursor()
@@ -1004,10 +831,11 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
 
         id1, id2, agente, motivo, evidencias, estado = reporte
 
-        # 2. Consultar oportunidades y mensajes
+        # 2. Consultar oportunidades y mensajes originales
         cur.execute("""
             SELECT
                 o.id,
+                o.tipo,
                 o.message_id,
                 o.chat_name,
                 o.sender_name,
@@ -1034,12 +862,14 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
 
         resultados = []
         mensajes_verificados = 0
+        tipos_por_id = {}
 
         # 3. Analizar cada oportunidad
         for fila in filas:
 
             (
                 id_oportunidad,
+                tipo,
                 message_id,
                 chat_oportunidad,
                 remitente_oportunidad,
@@ -1050,6 +880,8 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
                 texto_original,
                 fecha_original
             ) = fila
+
+            tipos_por_id[id_oportunidad] = tipo
 
             mensaje_encontrado = (
                 message_id_original is not None
@@ -1085,13 +917,16 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
 
             resultados.append({
                 "id_oportunidad": id_oportunidad,
+                "tipo": tipo,
                 "message_id": message_id,
                 "mensaje_original_encontrado": mensaje_encontrado,
                 "procedencia_consistente": procedencia_consistente,
                 "chat_coincide": chat_coincide,
                 "remitente_coincide": remitente_coincide,
                 "similitud_descripcion_original": similitud_texto,
-                "texto_original": texto_original if mensaje_encontrado else None,
+                "texto_original": (
+                    texto_original if mensaje_encontrado else None
+                ),
                 "fecha_original": fecha_original
             })
 
@@ -1103,25 +938,89 @@ def verificar_evidencias_reporte_manual(conn, id_reporte):
         else:
             estado_evidencia = "EVIDENCIA_NO_VERIFICABLE"
 
-        # 5. Respuesta
+        # 5. Evaluar compatibilidad comercial
+        tipo_1 = tipos_por_id.get(id1)
+        tipo_2 = tipos_por_id.get(id2)
+
+        compatibilidad = evaluar_compatibilidad_duplicado(
+            tipo_1,
+            tipo_2
+        )
+
+        tipos_incompatibles = (
+            compatibilidad["compatible"] is False
+        )
+
+        # 6. Determinar resultado de la evaluación
+        if tipos_incompatibles and mensajes_verificados == 2:
+
+            estado_evaluacion = "RECHAZADO"
+            motivo_evaluacion = "TIPOS_INCOMPATIBLES"
+            requiere_revision = False
+
+            mensaje = (
+                "Reporte de duplicidad rechazado en la evaluacion. "
+                "Una oportunidad corresponde a BUSCO y la otra a VENDO. "
+                "No constituyen un duplicado comercial."
+            )
+
+        elif compatibilidad["compatible"] is None:
+
+            estado_evaluacion = "PENDIENTE_REVISION"
+            motivo_evaluacion = "TIPO_INDETERMINADO"
+            requiere_revision = True
+
+            mensaje = (
+                "No fue posible determinar la compatibilidad "
+                "comercial de las oportunidades."
+            )
+
+        else:
+
+            estado_evaluacion = "PENDIENTE_REVISION"
+            motivo_evaluacion = (
+                "EVIDENCIA_INSUFICIENTE"
+                if mensajes_verificados < 2
+                else "CONTINUAR_EVALUACION"
+            )
+            requiere_revision = True
+
+            mensaje = (
+                "Verificacion completada. "
+                "El reporte requiere evaluacion adicional."
+            )
+
+        # 7. Respuesta
         return {
             "ok": True,
             "id_reporte": id_reporte,
             "agente_reporta": agente,
+
+            # Estado real almacenado en la base de datos
             "estado_reporte": estado,
+
+            # Resultado calculado, sin modificar la base de datos
+            "estado_evaluacion": estado_evaluacion,
+            "motivo_evaluacion": motivo_evaluacion,
+
             "estado_evidencia": estado_evidencia,
             "mensajes_verificados": mensajes_verificados,
             "total_oportunidades": len(resultados),
+
+            "tipo_oportunidad_1": tipo_1,
+            "tipo_oportunidad_2": tipo_2,
+
+            "compatibilidad_comercial": compatibilidad,
+
             "evidencia_declarada": {
                 "motivo": motivo,
                 "evidencias": evidencias
             },
+
             "evidencia_original": resultados,
-            "requiere_revision": True,
-            "mensaje": (
-                "Verificacion de procedencia completada. "
-                "No se han modificado derechos comerciales."
-            )
+            "requiere_revision": requiere_revision,
+            "afecta_proteccion_comercial": False,
+            "mensaje": mensaje
         }
 
     finally:
