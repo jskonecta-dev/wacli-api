@@ -1221,107 +1221,81 @@ def validar_reporte_duplicado_manual(conn, id_reporte):
 
     finally:
         cur.close()
-def listar_reportes_pendientes_gerente(conn):
-    """
-    Lista los reportes manuales pendientes
-    de intervencion del gerente.
+@app.get("/gerente/reportes-duplicados-pendientes")
+def obtener_reportes_pendientes_gerente(
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_registro)
+):
+    # 1. Comprobar que se recibió un token
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token requerido"
+        )
 
-    SOLO LECTURA.
-    No modifica reportes, oportunidades,
-    reservas ni derechos comerciales.
-    """
+    # 2. Comprobar configuración JWT
+    jwt_secret = os.getenv("JWT_SECRET")
 
-    cur = conn.cursor()
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+
+    # 3. Validar token e identificar usuario
+    try:
+        payload = jwt.decode(
+            credenciales.credentials,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]}
+        )
+
+        id_usuario = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="Token inválido o vencido"
+        )
+
+    # 4. Consultar permisos actuales del usuario
+    conn = get_connection()
 
     try:
-        cur.execute("""
-            SELECT
-                r.id,
-                r.fecha_reporte,
-                r.agente_reporta,
-                r.motivo,
-                r.evidencias,
-                r.estado,
+        cur = conn.cursor()
 
-                r.id_oportunidad_1,
-                o1.tipo,
-                o1.descripcion,
+        try:
+            cur.execute("""
+                SELECT rol, activo
+                FROM usuarios_autorizados
+                WHERE id = %s
+            """, (id_usuario,))
 
-                r.id_oportunidad_2,
-                o2.tipo,
-                o2.descripcion
+            usuario = cur.fetchone()
 
-            FROM reportes_duplicados_manuales r
+        finally:
+            cur.close()
 
-            LEFT JOIN oportunidades o1
-                ON o1.id = r.id_oportunidad_1
+        # 5. Verificar usuario activo
+        if not usuario or not usuario[1]:
+            raise HTTPException(
+                status_code=403,
+                detail="Usuario no autorizado"
+            )
 
-            LEFT JOIN oportunidades o2
-                ON o2.id = r.id_oportunidad_2
+        rol = usuario[0]
 
-            WHERE
-                r.estado = 'REPORTADO'
-                AND r.decision IS NULL
+        # 6. Permitir únicamente al administrador
+        if rol != "ADMIN":
+            raise HTTPException(
+                status_code=403,
+                detail="Acceso exclusivo del gerente"
+            )
 
-            ORDER BY
-                r.fecha_reporte ASC,
-                r.id ASC
-        """)
+        # 7. Obtener reportes pendientes
+        resultado = listar_reportes_pendientes_gerente(conn)
 
-        filas = cur.fetchall()
-
-        reportes = []
-
-        for fila in filas:
-
-            (
-                id_reporte,
-                fecha_reporte,
-                agente_reporta,
-                motivo,
-                evidencias,
-                estado,
-
-                id_oportunidad_1,
-                tipo_1,
-                descripcion_1,
-
-                id_oportunidad_2,
-                tipo_2,
-                descripcion_2
-
-            ) = fila
-
-            reportes.append({
-                "id_reporte": id_reporte,
-                "fecha_reporte": (
-                    fecha_reporte.isoformat()
-                    if fecha_reporte
-                    else None
-                ),
-                "agente_reporta": agente_reporta,
-                "motivo": motivo,
-                "evidencias": evidencias,
-                "estado": estado,
-
-                "oportunidad_1": {
-                    "id": id_oportunidad_1,
-                    "tipo": tipo_1,
-                    "descripcion": descripcion_1
-                },
-
-                "oportunidad_2": {
-                    "id": id_oportunidad_2,
-                    "tipo": tipo_2,
-                    "descripcion": descripcion_2
-                }
-            })
-
-        return {
-            "ok": True,
-            "total_pendientes": len(reportes),
-            "reportes": reportes
-        }
+        return resultado
 
     finally:
-        cur.close()
+        conn.close()
