@@ -36,7 +36,9 @@ def generar_matches():
             latitud,
             longitud
         FROM oportunidades
+        WHERE activa_comercialmente = TRUE
     """)
+    
     oportunidades = cur.fetchall()
     resultado = []
     matches_creados = 0
