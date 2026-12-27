@@ -1226,6 +1226,9 @@ def listar_reportes_pendientes_gerente(conn):
     Lista los reportes manuales pendientes
     de intervencion del gerente.
 
+    Excluye los reportes cuya compatibilidad
+    de tipos sea explicitamente False.
+
     SOLO LECTURA.
     No modifica reportes, oportunidades,
     reservas ni derechos comerciales.
@@ -1291,6 +1294,41 @@ def listar_reportes_pendientes_gerente(conn):
                 descripcion_2
 
             ) = fila
+
+            # ---------------------------------
+            # COMPROBACION DE COMPATIBILIDAD
+            # ---------------------------------
+
+            compatibilidad = None
+
+            if tipo_1 is not None and tipo_2 is not None:
+
+                tipo_1_normalizado = str(tipo_1).strip().upper()
+                tipo_2_normalizado = str(tipo_2).strip().upper()
+
+                # Tipos expresamente incompatibles
+                tipos_incompatibles = {
+                    ("OFERTA", "SOLICITUD"),
+                    ("SOLICITUD", "OFERTA")
+                }
+
+                if (
+                    tipo_1_normalizado,
+                    tipo_2_normalizado
+                ) in tipos_incompatibles:
+
+                    compatibilidad = False
+
+                elif tipo_1_normalizado == tipo_2_normalizado:
+                    compatibilidad = True
+
+            # Excluir solamente incompatibilidad explicita
+            if compatibilidad is False:
+                continue
+
+            # ---------------------------------
+            # CONSTRUCCION DEL REPORTE
+            # ---------------------------------
 
             reportes.append({
                 "id_reporte": id_reporte,
