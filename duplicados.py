@@ -1598,3 +1598,158 @@ def obtener_expediente_gerente(conn, id_reporte):
                     reasignaciones,
                     asignacion_automatica
                 ) = gestion
+
+                gestiones.append({
+                    "id_gestion": id_gestion,
+                    "id_match": id_match_gestion,
+                    "estado": estado_gestion,
+                    "agente": usuario,
+                    "fecha_contacto": (
+                        fecha_contacto.isoformat()
+                        if fecha_contacto
+                        else None
+                    ),
+                    "fecha_asignacion": (
+                        fecha_asignacion.isoformat()
+                        if fecha_asignacion
+                        else None
+                    ),
+                    "ultima_accion": (
+                        ultima_accion.isoformat()
+                        if ultima_accion
+                        else None
+                    ),
+                    "reasignaciones": reasignaciones,
+                    "asignacion_automatica": asignacion_automatica
+                })
+
+                reservas.append({
+                    "id_match": id_match_gestion,
+                    "agente": usuario,
+                    "fecha_asignacion": (
+                        fecha_asignacion.isoformat()
+                        if fecha_asignacion
+                        else None
+                    ),
+                    "fecha_vencimiento": (
+                        fecha_vencimiento.isoformat()
+                        if fecha_vencimiento
+                        else None
+                    )
+                })
+
+            # -------------------------------------
+            # CONTACTOS COMERCIALES
+            # -------------------------------------
+
+            cur.execute("""
+                SELECT
+                    id,
+                    id_match,
+                    fecha,
+                    agente,
+                    interlocutor,
+                    medio,
+                    resultado,
+                    resumen,
+                    proxima_accion,
+                    fecha_proxima_accion
+                FROM contactos_matches
+                WHERE id_match = %s
+                ORDER BY fecha ASC, id ASC
+            """, (id_match,))
+
+            for contacto in cur.fetchall():
+
+                (
+                    id_contacto,
+                    id_match_contacto,
+                    fecha_contacto,
+                    agente,
+                    interlocutor,
+                    medio,
+                    resultado,
+                    resumen,
+                    proxima_accion,
+                    fecha_proxima_accion
+                ) = contacto
+
+                contactos.append({
+                    "id_contacto": id_contacto,
+                    "id_match": id_match_contacto,
+                    "fecha": (
+                        fecha_contacto.isoformat()
+                        if fecha_contacto
+                        else None
+                    ),
+                    "agente": agente,
+                    "interlocutor": interlocutor,
+                    "medio": medio,
+                    "resultado": resultado,
+                    "resumen": resumen,
+                    "proxima_accion": proxima_accion,
+                    "fecha_proxima_accion": (
+                        fecha_proxima_accion.isoformat()
+                        if fecha_proxima_accion
+                        else None
+                    )
+                })
+
+        # =========================================
+        # 5. SITUACION COMERCIAL
+        # =========================================
+
+        if not matches_relacionados:
+            estado_comercial = "SIN_MATCHES_RELACIONADOS"
+        else:
+            estado_comercial = "MATCHES_RELACIONADOS"
+
+        # =========================================
+        # 6. RESPUESTA FINAL
+        # =========================================
+
+        return {
+            "ok": True,
+            "id_reporte": id_reporte,
+
+            "reporte": {
+                "fecha_reporte": (
+                    fecha_reporte.isoformat()
+                    if fecha_reporte
+                    else None
+                ),
+                "agente_reporta": agente_reporta,
+                "motivo": motivo,
+                "evidencias": evidencias,
+                "estado": estado,
+                "decision": decision
+            },
+
+            "oportunidad_1": {
+                "id": id_oportunidad_1,
+                "tipo": tipo_1,
+                "descripcion": descripcion_1,
+                "message_id": message_id_1,
+                "mensaje_original": mensaje_1
+            },
+
+            "oportunidad_2": {
+                "id": id_oportunidad_2,
+                "tipo": tipo_2,
+                "descripcion": descripcion_2,
+                "message_id": message_id_2,
+                "mensaje_original": mensaje_2
+            },
+
+            "situacion_comercial": {
+                "estado": estado_comercial,
+                "matches_encontrados": len(matches_relacionados),
+                "matches": matches_relacionados,
+                "gestiones": gestiones,
+                "contactos": contactos,
+                "reservas": reservas
+            }
+        }
+
+    finally:
+        cur.close()
