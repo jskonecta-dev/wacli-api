@@ -17,44 +17,58 @@ def get_connection():
 #--------------------------
 def consultar_oportunidades(nivel=None):
     conn = get_connection()
-    cur = conn.cursor()
-    if nivel:
-        cur.execute("""
-            SELECT
-                id,
-                nivel,
-                score,
-                mensaje,
-                busca_nombre,
-                busca_grupo,
-                ofrece_nombre,
-                ofrece_grupo,
-                tipo_inmueble,
-                tipo_operacion
-            FROM matches
-            WHERE estado = 'NUEVA'
-              AND nivel = %s
-            ORDER BY score DESC;
-        """, (nivel,))
-    else:
-        cur.execute("""
-            SELECT
-                id,
-                nivel,
-                score,
-                mensaje,
-                busca_nombre,
-                busca_grupo,
-                ofrece_nombre,
-                ofrece_grupo,
-                tipo_inmueble,
-                tipo_operacion
-            FROM matches
-            WHERE estado = 'NUEVA'
-            ORDER BY score DESC;
-        """)
-    filas = cur.fetchall()
+
+    try:
+        cur = conn.cursor()
+
+        try:
+            consulta = """
+                SELECT
+                    m.id,
+                    m.nivel,
+                    m.score,
+                    m.mensaje,
+                    m.busca_nombre,
+                    m.busca_grupo,
+                    m.ofrece_nombre,
+                    m.ofrece_grupo,
+                    m.tipo_inmueble,
+                    m.tipo_operacion
+                FROM matches m
+
+                JOIN oportunidades oa
+                    ON oa.id = m.oportunidad_a
+
+                JOIN oportunidades ob
+                    ON ob.id = m.oportunidad_b
+
+                WHERE m.estado = 'NUEVA'
+
+                  AND oa.activa_comercialmente = TRUE
+
+                  AND ob.activa_comercialmente = TRUE
+            """
+
+            parametros = []
+
+            if nivel:
+                consulta += " AND m.nivel = %s"
+                parametros.append(nivel)
+
+            consulta += " ORDER BY m.score DESC"
+
+            cur.execute(consulta, tuple(parametros))
+
+            filas = cur.fetchall()
+
+        finally:
+            cur.close()
+
+    finally:
+        conn.close()
+
     oportunidades = []
+
     for fila in filas:
         oportunidades.append({
             "id_match": fila[0],
@@ -68,8 +82,7 @@ def consultar_oportunidades(nivel=None):
             "tipo_inmueble": fila[8],
             "tipo_operacion": fila[9]
         })
-    cur.close()
-    conn.close()
+
     return {
         "cantidad_oportunidades": len(oportunidades),
         "detalle_oportunidades": oportunidades
