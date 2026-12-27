@@ -1363,3 +1363,109 @@ def listar_reportes_pendientes_gerente(conn):
 
     finally:
         cur.close()
+def obtener_expediente_gerente(conn, id_reporte):
+    """
+    Obtiene el expediente de un reporte manual
+    de posible duplicidad.
+
+    PRIMERA VERSION:
+    - Datos del reporte.
+    - Datos de ambas oportunidades.
+
+    SOLO LECTURA.
+    No modifica reportes, oportunidades,
+    reservas ni derechos comerciales.
+    """
+
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT
+                r.id,
+                r.fecha_reporte,
+                r.agente_reporta,
+                r.motivo,
+                r.evidencias,
+                r.estado,
+                r.decision,
+
+                r.id_oportunidad_1,
+                o1.tipo,
+                o1.descripcion,
+
+                r.id_oportunidad_2,
+                o2.tipo,
+                o2.descripcion
+
+            FROM reportes_duplicados_manuales r
+
+            LEFT JOIN oportunidades o1
+                ON o1.id = r.id_oportunidad_1
+
+            LEFT JOIN oportunidades o2
+                ON o2.id = r.id_oportunidad_2
+
+            WHERE r.id = %s
+        """, (id_reporte,))
+
+        fila = cur.fetchone()
+
+        if not fila:
+            return {
+                "ok": False,
+                "mensaje": "No existe el reporte solicitado."
+            }
+
+        (
+            id_reporte,
+            fecha_reporte,
+            agente_reporta,
+            motivo,
+            evidencias,
+            estado,
+            decision,
+
+            id_oportunidad_1,
+            tipo_1,
+            descripcion_1,
+
+            id_oportunidad_2,
+            tipo_2,
+            descripcion_2
+
+        ) = fila
+
+        return {
+            "ok": True,
+
+            "id_reporte": id_reporte,
+
+            "reporte": {
+                "fecha_reporte": (
+                    fecha_reporte.isoformat()
+                    if fecha_reporte
+                    else None
+                ),
+                "agente_reporta": agente_reporta,
+                "motivo": motivo,
+                "evidencias": evidencias,
+                "estado": estado,
+                "decision": decision
+            },
+
+            "oportunidad_1": {
+                "id": id_oportunidad_1,
+                "tipo": tipo_1,
+                "descripcion": descripcion_1
+            },
+
+            "oportunidad_2": {
+                "id": id_oportunidad_2,
+                "tipo": tipo_2,
+                "descripcion": descripcion_2
+            }
+        }
+
+    finally:
+        cur.close()
