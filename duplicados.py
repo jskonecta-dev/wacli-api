@@ -30,6 +30,7 @@ def consultar_duplicados(conn, umbral=0.85):
                 monto,
                 sender_name
             FROM oportunidades
+            WHERE activa_comercialmente = TRUE
             ORDER BY id
         """)
         oportunidades = cur.fetchall()
