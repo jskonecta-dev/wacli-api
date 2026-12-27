@@ -30,7 +30,10 @@ from duplicados import evaluar_duplicado_comercial, registrar_duplicado_comercia
 from duplicados import verificar_bloqueo_duplicado, reportar_duplicado_manual
 from duplicados import validar_reporte_duplicado_manual
 from duplicados import verificar_evidencias_reporte_manual
-from duplicados import listar_reportes_pendientes_gerente
+from duplicados import (
+    listar_reportes_pendientes_gerente,
+    obtener_expediente_gerente
+)
 
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
