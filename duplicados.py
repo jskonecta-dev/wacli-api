@@ -1368,9 +1368,11 @@ def obtener_expediente_gerente(conn, id_reporte):
     Obtiene el expediente de un reporte manual
     de posible duplicidad.
 
-    PRIMERA VERSION:
+    SEGUNDA VERSION:
     - Datos del reporte.
     - Datos de ambas oportunidades.
+    - Mensajes originales asociados.
+    - Estado de recuperacion de cada mensaje.
 
     SOLO LECTURA.
     No modifica reportes, oportunidades,
@@ -1380,6 +1382,11 @@ def obtener_expediente_gerente(conn, id_reporte):
     cur = conn.cursor()
 
     try:
+
+        # -----------------------------------------
+        # 1. RECUPERAR REPORTE Y OPORTUNIDADES
+        # -----------------------------------------
+
         cur.execute("""
             SELECT
                 r.id,
@@ -1393,10 +1400,12 @@ def obtener_expediente_gerente(conn, id_reporte):
                 r.id_oportunidad_1,
                 o1.tipo,
                 o1.descripcion,
+                o1.message_id,
 
                 r.id_oportunidad_2,
                 o2.tipo,
-                o2.descripcion
+                o2.descripcion,
+                o2.message_id
 
             FROM reportes_duplicados_manuales r
 
@@ -1407,6 +1416,7 @@ def obtener_expediente_gerente(conn, id_reporte):
                 ON o2.id = r.id_oportunidad_2
 
             WHERE r.id = %s
+
         """, (id_reporte,))
 
         fila = cur.fetchone()
@@ -1429,12 +1439,106 @@ def obtener_expediente_gerente(conn, id_reporte):
             id_oportunidad_1,
             tipo_1,
             descripcion_1,
+            message_id_1,
 
             id_oportunidad_2,
             tipo_2,
-            descripcion_2
+            descripcion_2,
+            message_id_2
 
         ) = fila
+
+        # -----------------------------------------
+        # 2. FUNCION INTERNA PARA RECUPERAR MENSAJE
+        # -----------------------------------------
+
+        def recuperar_mensaje_original(message_id):
+
+            if message_id is None:
+                return {
+                    "message_id": None,
+                    "estado": "NO_ENCONTRADO",
+                    "encontrado": False,
+                    "chat": None,
+                    "remitente": None,
+                    "texto": None,
+                    "fecha_original": None
+                }
+
+            cur.execute("""
+                SELECT
+                    message_id,
+                    chat_name,
+                    sender_name,
+                    text,
+                    ts
+
+                FROM messages
+
+                WHERE message_id = %s
+
+            """, (message_id,))
+
+            mensaje = cur.fetchone()
+
+            if not mensaje:
+                return {
+                    "message_id": message_id,
+                    "estado": "NO_ENCONTRADO",
+                    "encontrado": False,
+                    "chat": None,
+                    "remitente": None,
+                    "texto": None,
+                    "fecha_original": None
+                }
+
+            (
+                id_mensaje,
+                chat,
+                remitente,
+                texto,
+                fecha_original
+            ) = mensaje
+
+            # -------------------------------------
+            # 3. DETERMINAR ESTADO DEL MENSAJE
+            # -------------------------------------
+
+            if (
+                not chat
+                or not remitente
+                or not texto
+                or fecha_original is None
+            ):
+                estado_mensaje = "INCOMPLETO"
+            else:
+                estado_mensaje = "ENCONTRADO"
+
+            return {
+                "message_id": id_mensaje,
+                "estado": estado_mensaje,
+                "encontrado": True,
+                "chat": chat,
+                "remitente": remitente,
+                "texto": texto,
+                "fecha_original": fecha_original
+            }
+
+        # -----------------------------------------
+        # 4. RECUPERAR AMBOS MENSAJES
+        # -----------------------------------------
+
+        mensaje_original_1 = recuperar_mensaje_original(
+            message_id_1
+        )
+
+        mensaje_original_2 = recuperar_mensaje_original(
+            message_id_2
+        )
+
+        # -----------------------------------------
+        # 5. CONSTRUIR EXPEDIENTE
+        # -----------------------------------------
 
         return {
             "ok": True,
@@ -1457,13 +1561,17 @@ def obtener_expediente_gerente(conn, id_reporte):
             "oportunidad_1": {
                 "id": id_oportunidad_1,
                 "tipo": tipo_1,
-                "descripcion": descripcion_1
+                "descripcion": descripcion_1,
+                "message_id": message_id_1,
+                "mensaje_original": mensaje_original_1
             },
 
             "oportunidad_2": {
                 "id": id_oportunidad_2,
                 "tipo": tipo_2,
-                "descripcion": descripcion_2
+                "descripcion": descripcion_2,
+                "message_id": message_id_2,
+                "mensaje_original": mensaje_original_2
             }
         }
 
