@@ -1695,4 +1695,98 @@ def obtener_reportes_pendientes_gerente(
 
     finally:
         conn.close()
+@app.get("/gerente/reportes/{id_reporte}/expediente")
+def consultar_expediente_gerente(
+    id_reporte: int,
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_registro)
+):
+    """
+    Consulta el expediente de un reporte manual.
 
+    Acceso exclusivo ADMIN.
+    SOLO LECTURA.
+    """
+
+    # 1. Comprobar token
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token requerido"
+        )
+
+    # 2. Comprobar configuracion JWT
+    jwt_secret = os.getenv("JWT_SECRET")
+
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+
+    # 3. Validar token
+    try:
+        payload = jwt.decode(
+            credenciales.credentials,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]}
+        )
+
+        id_usuario = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="Token inválido o vencido"
+        )
+
+    # 4. Abrir conexion
+    conn = get_conn()
+
+    try:
+        cur = conn.cursor()
+
+        try:
+            cur.execute("""
+                SELECT rol, activo
+                FROM usuarios_autorizados
+                WHERE id = %s
+            """, (id_usuario,))
+
+            usuario = cur.fetchone()
+
+        finally:
+            cur.close()
+
+        # 5. Verificar usuario activo
+        if not usuario or not usuario[1]:
+            raise HTTPException(
+                status_code=403,
+                detail="Usuario no autorizado"
+            )
+
+        # 6. Verificar rol ADMIN
+        rol = usuario[0]
+
+        if rol != "ADMIN":
+            raise HTTPException(
+                status_code=403,
+                detail="Acceso exclusivo del gerente"
+            )
+
+        # 7. Consultar expediente
+        resultado = obtener_expediente_gerente(
+            conn,
+            id_reporte
+        )
+
+        if not resultado.get("ok"):
+            raise HTTPException(
+                status_code=404,
+                detail="El reporte solicitado no existe"
+            )
+
+        return resultado
+
+    finally:
+        conn.close()
