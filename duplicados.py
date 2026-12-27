@@ -1308,8 +1308,8 @@ def listar_reportes_pendientes_gerente(conn):
 
                 # Tipos expresamente incompatibles
                 tipos_incompatibles = {
-                    ("OFERTA", "SOLICITUD"),
-                    ("SOLICITUD", "OFERTA")
+                    ("VENDO", "BUSCO"),
+                    ("BUSCO", "VENDO")
                 }
 
                 if (
