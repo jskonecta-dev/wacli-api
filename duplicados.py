@@ -1365,27 +1365,28 @@ def listar_reportes_pendientes_gerente(conn):
         cur.close()
 def obtener_expediente_gerente(conn, id_reporte):
     """
-    Obtiene el expediente de un reporte manual
+    Expediente completo de un reporte manual
     de posible duplicidad.
 
-    SEGUNDA VERSION:
-    - Datos del reporte.
-    - Datos de ambas oportunidades.
-    - Mensajes originales asociados.
-    - Estado de recuperacion de cada mensaje.
+    Incluye:
+    - Reporte y oportunidades.
+    - Mensajes originales.
+    - Matches relacionados.
+    - Gestiones comerciales.
+    - Contactos registrados.
+    - Informacion de reservas.
 
     SOLO LECTURA.
-    No modifica reportes, oportunidades,
-    reservas ni derechos comerciales.
+    No modifica registros ni derechos comerciales.
     """
 
     cur = conn.cursor()
 
     try:
 
-        # -----------------------------------------
-        # 1. RECUPERAR REPORTE Y OPORTUNIDADES
-        # -----------------------------------------
+        # =========================================
+        # 1. REPORTE Y OPORTUNIDADES
+        # =========================================
 
         cur.execute("""
             SELECT
@@ -1416,7 +1417,6 @@ def obtener_expediente_gerente(conn, id_reporte):
                 ON o2.id = r.id_oportunidad_2
 
             WHERE r.id = %s
-
         """, (id_reporte,))
 
         fila = cur.fetchone()
@@ -1445,25 +1445,26 @@ def obtener_expediente_gerente(conn, id_reporte):
             tipo_2,
             descripcion_2,
             message_id_2
-
         ) = fila
 
-        # -----------------------------------------
-        # 2. FUNCION INTERNA PARA RECUPERAR MENSAJE
-        # -----------------------------------------
+        # =========================================
+        # 2. MENSAJES ORIGINALES
+        # =========================================
 
         def recuperar_mensaje_original(message_id):
 
+            resultado = {
+                "message_id": message_id,
+                "estado": "NO_ENCONTRADO",
+                "encontrado": False,
+                "chat": None,
+                "remitente": None,
+                "texto": None,
+                "fecha_original": None
+            }
+
             if message_id is None:
-                return {
-                    "message_id": None,
-                    "estado": "NO_ENCONTRADO",
-                    "encontrado": False,
-                    "chat": None,
-                    "remitente": None,
-                    "texto": None,
-                    "fecha_original": None
-                }
+                return resultado
 
             cur.execute("""
                 SELECT
@@ -1472,108 +1473,128 @@ def obtener_expediente_gerente(conn, id_reporte):
                     sender_name,
                     text,
                     ts
-
                 FROM messages
-
                 WHERE message_id = %s
-
             """, (message_id,))
 
             mensaje = cur.fetchone()
 
             if not mensaje:
-                return {
-                    "message_id": message_id,
-                    "estado": "NO_ENCONTRADO",
-                    "encontrado": False,
-                    "chat": None,
-                    "remitente": None,
-                    "texto": None,
-                    "fecha_original": None
-                }
+                return resultado
 
-            (
-                id_mensaje,
-                chat,
-                remitente,
-                texto,
-                fecha_original
-            ) = mensaje
+            id_mensaje, chat, remitente, texto, fecha = mensaje
 
-            # -------------------------------------
-            # 3. DETERMINAR ESTADO DEL MENSAJE
-            # -------------------------------------
+            estado = "ENCONTRADO"
 
             if (
                 not chat
                 or not remitente
                 or not texto
-                or fecha_original is None
+                or fecha is None
             ):
-                estado_mensaje = "INCOMPLETO"
-            else:
-                estado_mensaje = "ENCONTRADO"
+                estado = "INCOMPLETO"
 
             return {
                 "message_id": id_mensaje,
-                "estado": estado_mensaje,
+                "estado": estado,
                 "encontrado": True,
                 "chat": chat,
                 "remitente": remitente,
                 "texto": texto,
-                "fecha_original": fecha_original
+                "fecha_original": fecha
             }
 
-        # -----------------------------------------
-        # 4. RECUPERAR AMBOS MENSAJES
-        # -----------------------------------------
+        mensaje_1 = recuperar_mensaje_original(message_id_1)
+        mensaje_2 = recuperar_mensaje_original(message_id_2)
 
-        mensaje_original_1 = recuperar_mensaje_original(
-            message_id_1
-        )
+        # =========================================
+        # 3. MATCHES RELACIONADOS
+        # =========================================
 
-        mensaje_original_2 = recuperar_mensaje_original(
-            message_id_2
-        )
+        cur.execute("""
+            SELECT
+                id,
+                oportunidad_a,
+                oportunidad_b,
+                estado,
+                fecha
+            FROM matches
+            WHERE
+                oportunidad_a IN (%s, %s)
+                OR oportunidad_b IN (%s, %s)
+            ORDER BY id
+        """, (
+            id_oportunidad_1,
+            id_oportunidad_2,
+            id_oportunidad_1,
+            id_oportunidad_2
+        ))
 
-        # -----------------------------------------
-        # 5. CONSTRUIR EXPEDIENTE
-        # -----------------------------------------
+        filas_matches = cur.fetchall()
 
-        return {
-            "ok": True,
+        matches_relacionados = []
+        gestiones = []
+        contactos = []
+        reservas = []
 
-            "id_reporte": id_reporte,
+        # =========================================
+        # 4. GESTIONES Y CONTACTOS
+        # =========================================
 
-            "reporte": {
-                "fecha_reporte": (
-                    fecha_reporte.isoformat()
-                    if fecha_reporte
+        for fila_match in filas_matches:
+
+            (
+                id_match,
+                oportunidad_a,
+                oportunidad_b,
+                estado_match,
+                fecha_match
+            ) = fila_match
+
+            matches_relacionados.append({
+                "id_match": id_match,
+                "oportunidad_a": oportunidad_a,
+                "oportunidad_b": oportunidad_b,
+                "estado": estado_match,
+                "fecha": (
+                    fecha_match.isoformat()
+                    if fecha_match
                     else None
-                ),
-                "agente_reporta": agente_reporta,
-                "motivo": motivo,
-                "evidencias": evidencias,
-                "estado": estado,
-                "decision": decision
-            },
+                )
+            })
 
-            "oportunidad_1": {
-                "id": id_oportunidad_1,
-                "tipo": tipo_1,
-                "descripcion": descripcion_1,
-                "message_id": message_id_1,
-                "mensaje_original": mensaje_original_1
-            },
+            # -------------------------------------
+            # GESTION COMERCIAL
+            # -------------------------------------
 
-            "oportunidad_2": {
-                "id": id_oportunidad_2,
-                "tipo": tipo_2,
-                "descripcion": descripcion_2,
-                "message_id": message_id_2,
-                "mensaje_original": mensaje_original_2
-            }
-        }
+            cur.execute("""
+                SELECT
+                    id,
+                    id_match,
+                    estado,
+                    usuario,
+                    fecha_contacto,
+                    fecha_asignacion,
+                    fecha_vencimiento_reserva,
+                    ultima_accion,
+                    reasignaciones,
+                    asignacion_automatica
+                FROM gestion_matches
+                WHERE id_match = %s
+                ORDER BY id
+            """, (id_match,))
 
-    finally:
-        cur.close()
+            for gestion in cur.fetchall():
+
+                (
+                    id_gestion,
+                    id_match_gestion,
+                    estado_gestion,
+                    usuario,
+                    fecha_contacto,
+                    fecha_asignacion,
+                    fecha_vencimiento,
+                    ultima_accion,
+                    reasignaciones,
+                    asignacion_automatica
+                ) = gestion
