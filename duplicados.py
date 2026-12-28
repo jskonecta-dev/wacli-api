@@ -1754,3 +1754,87 @@ def obtener_expediente_gerente(conn, id_reporte):
 
     finally:
         cur.close()
+def registrar_decision_gerente(
+    id_reporte: int,
+    decision: str,
+    motivo_decision: str,
+    revisado_por: str
+):
+    from database import get_connection
+
+    decisiones_validas = [
+        "CONFIRMADO",
+        "DESCARTADO",
+        "REQUIERE_REVISION"
+    ]
+
+    decision = decision.strip().upper()
+
+    if decision not in decisiones_validas:
+        raise ValueError("Decisión no válida")
+
+    if not motivo_decision or not motivo_decision.strip():
+        raise ValueError("Debe indicar el motivo de la decisión")
+
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cur:
+
+            cur.execute("""
+                SELECT id, estado
+                FROM reportes_duplicados_manuales
+                WHERE id = %s
+                FOR UPDATE
+            """, (id_reporte,))
+
+            reporte = cur.fetchone()
+
+            if not reporte:
+                raise ValueError("El reporte no existe")
+
+            if reporte[1] != "REPORTADO":
+                raise ValueError(
+                    "Este reporte ya fue resuelto"
+                )
+
+            nuevo_estado = (
+                "REPORTADO"
+                if decision == "REQUIERE_REVISION"
+                else "RESUELTO"
+            )
+
+            cur.execute("""
+                UPDATE reportes_duplicados_manuales
+                SET
+                    estado = %s,
+                    decision = %s,
+                    motivo_decision = %s,
+                    revisado_por = %s,
+                    fecha_revision = CURRENT_TIMESTAMP
+                WHERE id = %s
+            """, (
+                nuevo_estado,
+                decision,
+                motivo_decision.strip(),
+                revisado_por,
+                id_reporte
+            ))
+
+        conn.commit()
+
+        return {
+            "ok": True,
+            "id_reporte": id_reporte,
+            "estado": nuevo_estado,
+            "decision": decision,
+            "revisado_por": revisado_por,
+            "mensaje": "Decisión gerencial registrada correctamente"
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
