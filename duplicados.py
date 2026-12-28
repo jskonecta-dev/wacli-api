@@ -2,18 +2,6 @@ from difflib import SequenceMatcher
 from decimal import Decimal
 import os
 import psycopg2
-from database import get_conn
-
-
-
-conn = psycopg2.connect(
-    host=os.getenv("PGHOST"),
-    database=os.getenv("PGDATABASE"),
-    user=os.getenv("PGUSER"),
-    password=os.getenv("PGPASSWORD"),
-    port=os.getenv("PGPORT"),
-    sslmode="require"
-)
 
 def normalizar(valor):
     if valor is None:
@@ -1789,7 +1777,14 @@ def registrar_decision_gerente(
     if not motivo_decision or not motivo_decision.strip():
         raise ValueError("Debe indicar el motivo de la decisión")
 
-    conn = get_conn()
+    conn = psycopg2.connect(
+        host=os.getenv("PGHOST"),
+        database=os.getenv("PGDATABASE"),
+        user=os.getenv("PGUSER"),
+        password=os.getenv("PGPASSWORD"),
+        port=os.getenv("PGPORT"),
+        sslmode="require"
+    )
 
     try:
         with conn.cursor() as cur:
