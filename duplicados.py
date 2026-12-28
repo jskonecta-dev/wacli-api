@@ -1776,7 +1776,7 @@ def registrar_decision_gerente(
     if not motivo_decision or not motivo_decision.strip():
         raise ValueError("Debe indicar el motivo de la decisión")
 
-    conn = get_connection()
+    conn = get_conn()
 
     try:
         with conn.cursor() as cur:
