@@ -1761,22 +1761,38 @@ def registrar_decision_gerente(
     motivo_decision: str,
     revisado_por: str
 ):
-    from database import get_conn
+    """
+    Registra la decisión del administrador sobre un reporte
+    de posible duplicado.
 
+    No modifica oportunidades, reservas ni prioridades.
+    """
+
+    import os
+    import psycopg2
+
+    # 1. Validar decisión
     decisiones_validas = [
         "CONFIRMADO",
         "DESCARTADO",
         "REQUIERE_REVISION"
     ]
 
+    if not isinstance(decision, str):
+        raise ValueError("Decisión no válida")
+
     decision = decision.strip().upper()
 
     if decision not in decisiones_validas:
         raise ValueError("Decisión no válida")
 
+    # 2. Validar justificación
     if not motivo_decision or not motivo_decision.strip():
-        raise ValueError("Debe indicar el motivo de la decisión")
+        raise ValueError(
+            "Debe indicar el motivo de la decisión"
+        )
 
+    # 3. Abrir conexión a Neon
     conn = psycopg2.connect(
         host=os.getenv("PGHOST"),
         database=os.getenv("PGDATABASE"),
@@ -1789,6 +1805,7 @@ def registrar_decision_gerente(
     try:
         with conn.cursor() as cur:
 
+            # 4. Buscar reporte y bloquear fila
             cur.execute("""
                 SELECT id, estado
                 FROM reportes_duplicados_manuales
@@ -1799,19 +1816,24 @@ def registrar_decision_gerente(
             reporte = cur.fetchone()
 
             if not reporte:
-                raise ValueError("El reporte no existe")
+                raise ValueError(
+                    "El reporte no existe"
+                )
 
+            # 5. Evitar modificar reportes resueltos
             if reporte[1] != "REPORTADO":
                 raise ValueError(
                     "Este reporte ya fue resuelto"
                 )
 
+            # 6. Determinar nuevo estado
             nuevo_estado = (
                 "REPORTADO"
                 if decision == "REQUIERE_REVISION"
                 else "RESUELTO"
             )
 
+            # 7. Registrar decisión
             cur.execute("""
                 UPDATE reportes_duplicados_manuales
                 SET
@@ -1829,6 +1851,7 @@ def registrar_decision_gerente(
                 id_reporte
             ))
 
+        # 8. Confirmar cambios
         conn.commit()
 
         return {
