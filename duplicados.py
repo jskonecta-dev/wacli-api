@@ -1821,18 +1821,26 @@ def registrar_decision_gerente(
                 )
 
             # 5. Evitar modificar reportes resueltos
-            if reporte[1] != "REPORTADO":
+            
+            if reporte[1] not in [
+                "REPORTADO",
+                "PENDIENTE_REVISION"
+            ]:
                 raise ValueError(
-                    "Este reporte ya fue resuelto"
+                    "Este reporte no admite una nueva decisión gerencial"
                 )
-
+       
             # 6. Determinar nuevo estado
-            nuevo_estado = (
-                "REPORTADO"
-                if decision == "REQUIERE_REVISION"
-                else "RESUELTO"
-            )
-
+            
+            if decision == "CONFIRMADO":
+                nuevo_estado = "CONFIRMADO"
+            
+            elif decision == "DESCARTADO":
+                nuevo_estado = "DESCARTADO"
+            
+            elif decision == "REQUIERE_REVISION":
+                nuevo_estado = "PENDIENTE_REVISION"
+         
             # 7. Registrar decisión
             cur.execute("""
                 UPDATE reportes_duplicados_manuales
