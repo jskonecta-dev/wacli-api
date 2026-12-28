@@ -2,6 +2,7 @@ from difflib import SequenceMatcher
 from decimal import Decimal
 import os
 import psycopg2
+from database import get_conn
 
 
 
