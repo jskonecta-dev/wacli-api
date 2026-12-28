@@ -1772,7 +1772,7 @@ def registrar_decision_gerente(
     motivo_decision: str,
     revisado_por: str
 ):
-    from database import get_connection
+    from database import get_conn
 
     decisiones_validas = [
         "CONFIRMADO",
