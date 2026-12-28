@@ -34,6 +34,7 @@ from duplicados import (
     listar_reportes_pendientes_gerente,
     obtener_expediente_gerente
 )
+from duplicados import registrar_decision_gerente
 
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -85,6 +86,12 @@ def test_distancia():
     return {
         "distancia_km": round(distancia, 2)
     }
+# -----------------------------
+# modelos Pydantic
+# -----------------------------
+class DecisionGerenteRequest(BaseModel):
+    decision: str
+    motivo_decision: str
 # -----------------------------
 # CONEXIÓN A NEON
 # -----------------------------
@@ -1793,3 +1800,99 @@ def consultar_expediente_gerente(
 
     finally:
         conn.close()
+# ===========DECSION GERENTE=================
+@app.post("/gerente/duplicados/{id_reporte}/decision")
+def registrar_decision_gerente_endpoint(
+    id_reporte: int,
+    datos: DecisionGerenteRequest,
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad_registro)
+):
+    """
+    Registra la decisión del administrador sobre un reporte.
+
+    Acceso exclusivo ADMIN.
+    No modifica reservas ni gestiones comerciales.
+    """
+
+    # 1. Comprobar token
+    if credenciales is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Token requerido"
+        )
+
+    # 2. Comprobar configuración JWT
+    jwt_secret = os.getenv("JWT_SECRET")
+
+    if not jwt_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Autenticación no configurada"
+        )
+
+    # 3. Validar token
+    try:
+        payload = jwt.decode(
+            credenciales.credentials,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]}
+        )
+
+        id_usuario = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="Token inválido o vencido"
+        )
+
+    # 4. Consultar usuario autorizado
+    conn = get_conn()
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT rol, activo, usuario
+                FROM usuarios_autorizados
+                WHERE id = %s
+            """, (id_usuario,))
+
+            usuario = cur.fetchone()
+
+    finally:
+        conn.close()
+
+    # 5. Verificar usuario activo
+    if not usuario or not usuario[1]:
+        raise HTTPException(
+            status_code=403,
+            detail="Usuario no autorizado"
+        )
+
+    # 6. Verificar rol ADMIN
+    if usuario[0] != "ADMIN":
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso exclusivo del gerente"
+        )
+
+    # 7. Identificar administrador
+    revisado_por = usuario[2]
+
+    # 8. Registrar decisión
+    try:
+        resultado = registrar_decision_gerente(
+            id_reporte=id_reporte,
+            decision=datos.decision,
+            motivo_decision=datos.motivo_decision,
+            revisado_por=revisado_por
+        )
+
+        return resultado
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
