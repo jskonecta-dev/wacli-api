@@ -1945,6 +1945,9 @@ def registrar_decision_gerente(
                 # 7. COMPROBAR ACTIVIDAD COMERCIAL
                 # =====================================
 
+                # 7.1. Verificar gestiones y contactos
+                # relacionados con ambas oportunidades.
+
                 if ids_matches:
 
                     cur.execute("""
@@ -1973,6 +1976,43 @@ def registrar_decision_gerente(
                             "relacionados. El gerente debe revisar "
                             "la prioridad antes de desactivar."
                         )
+
+                # =====================================
+                # 7.2. VERIFICAR PRIORIDADES EXISTENTES
+                # =====================================
+
+                cur.execute("""
+                    SELECT
+                        id,
+                        agente_prioritario,
+                        oportunidad_principal
+                    FROM duplicados_oportunidades
+                    WHERE
+                        (
+                            id_oportunidad_1 IN (%s, %s)
+                            OR id_oportunidad_2 IN (%s, %s)
+                        )
+                        AND (
+                            agente_prioritario IS NOT NULL
+                            OR oportunidad_principal IS NOT NULL
+                        )
+                    LIMIT 1
+                """, (
+                    id_oportunidad_1,
+                    id_oportunidad_2,
+                    id_oportunidad_1,
+                    id_oportunidad_2
+                ))
+
+                prioridad_existente = cur.fetchone()
+
+                if prioridad_existente:
+                    raise ValueError(
+                        "Existe una prioridad comercial o una "
+                        "oportunidad principal previamente registrada. "
+                        "El gerente debe revisar el caso antes "
+                        "de desactivar automáticamente."
+                    )
 
                 # =====================================
                 # 8. DETERMINAR ORDEN DE PUBLICACIÓN
