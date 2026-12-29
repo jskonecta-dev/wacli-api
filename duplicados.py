@@ -1762,16 +1762,26 @@ def registrar_decision_gerente(
     revisado_por: str
 ):
     """
-    Registra la decisión del administrador sobre un reporte
-    de posible duplicado.
+    Registra la decisión administrativa sobre un reporte
+    manual de posible duplicidad.
 
-    No modifica oportunidades, reservas ni prioridades.
+    Si se confirma un duplicado sin actividad comercial:
+    - Conserva activa la oportunidad más antigua.
+    - Desactiva comercialmente la más reciente.
+    - No asigna prioridad comercial.
+    - Conserva ambas oportunidades y su historial.
+
+    Si existe actividad comercial, no desactiva ninguna
+    oportunidad y exige revisión adicional.
     """
 
     import os
     import psycopg2
 
-    # 1. Validar decisión
+    # =========================================
+    # 1. VALIDACIONES
+    # =========================================
+
     decisiones_validas = [
         "CONFIRMADO",
         "DESCARTADO",
@@ -1786,13 +1796,20 @@ def registrar_decision_gerente(
     if decision not in decisiones_validas:
         raise ValueError("Decisión no válida")
 
-    # 2. Validar justificación
-    if not motivo_decision or not motivo_decision.strip():
+    if not isinstance(motivo_decision, str) or not motivo_decision.strip():
         raise ValueError(
             "Debe indicar el motivo de la decisión"
         )
 
-    # 3. Abrir conexión a Neon
+    if not isinstance(revisado_por, str) or not revisado_por.strip():
+        raise ValueError(
+            "Debe identificar al responsable de la revisión"
+        )
+
+    # =========================================
+    # 2. CONEXIÓN A NEON
+    # =========================================
+
     conn = psycopg2.connect(
         host=os.getenv("PGHOST"),
         database=os.getenv("PGDATABASE"),
@@ -1805,9 +1822,16 @@ def registrar_decision_gerente(
     try:
         with conn.cursor() as cur:
 
-            # 4. Buscar reporte y bloquear fila
+            # =========================================
+            # 3. BLOQUEAR REPORTE
+            # =========================================
+
             cur.execute("""
-                SELECT id, estado
+                SELECT
+                    id,
+                    estado,
+                    id_oportunidad_1,
+                    id_oportunidad_2
                 FROM reportes_duplicados_manuales
                 WHERE id = %s
                 FOR UPDATE
@@ -1820,28 +1844,182 @@ def registrar_decision_gerente(
                     "El reporte no existe"
                 )
 
-            # 5. Evitar modificar reportes resueltos
-            
-            if reporte[1] not in [
+            (
+                id_reporte_db,
+                estado_actual,
+                id_oportunidad_1,
+                id_oportunidad_2
+            ) = reporte
+
+            if estado_actual not in [
                 "REPORTADO",
                 "PENDIENTE_REVISION"
             ]:
                 raise ValueError(
                     "Este reporte no admite una nueva decisión gerencial"
                 )
-       
-            # 6. Determinar nuevo estado
-            
+
+            # Valores iniciales de respuesta
+            oportunidad_principal = None
+            oportunidad_desactivada = None
+
+            # =========================================
+            # 4. PROCESAR CONFIRMADO
+            # =========================================
+
             if decision == "CONFIRMADO":
+
+                if id_oportunidad_1 == id_oportunidad_2:
+                    raise ValueError(
+                        "Un reporte no puede comparar una oportunidad consigo misma"
+                    )
+
+                # Bloquear oportunidades y recuperar datos
+                cur.execute("""
+                    SELECT
+                        id,
+                        tipo,
+                        fecha_detectada,
+                        activa_comercialmente
+                    FROM oportunidades
+                    WHERE id IN (%s, %s)
+                    ORDER BY id
+                    FOR UPDATE
+                """, (
+                    id_oportunidad_1,
+                    id_oportunidad_2
+                ))
+
+                oportunidades = cur.fetchall()
+
+                if len(oportunidades) != 2:
+                    raise ValueError(
+                        "No se encontraron ambas oportunidades"
+                    )
+
+                op1, op2 = oportunidades
+
+                # =====================================
+                # 5. VALIDAR TIPOS
+                # =====================================
+
+                if op1[1] != op2[1]:
+                    raise ValueError(
+                        "No se pueden confirmar como duplicadas "
+                        "oportunidades de tipos diferentes"
+                    )
+
+                if op1[1] not in ("VENDO", "BUSCO"):
+                    raise ValueError(
+                        "Tipo de oportunidad no admitido"
+                    )
+
+                if not op1[3] or not op2[3]:
+                    raise ValueError(
+                        "Una de las oportunidades ya está inactiva. "
+                        "Se requiere revisión administrativa."
+                    )
+
+                # =====================================
+                # 6. BUSCAR MATCHES RELACIONADOS
+                # =====================================
+
+                cur.execute("""
+                    SELECT id
+                    FROM matches
+                    WHERE
+                        oportunidad_a IN (%s, %s)
+                        OR oportunidad_b IN (%s, %s)
+                """, (
+                    id_oportunidad_1,
+                    id_oportunidad_2,
+                    id_oportunidad_1,
+                    id_oportunidad_2
+                ))
+
+                ids_matches = [
+                    fila[0] for fila in cur.fetchall()
+                ]
+
+                # =====================================
+                # 7. COMPROBAR ACTIVIDAD COMERCIAL
+                # =====================================
+
+                if ids_matches:
+
+                    cur.execute("""
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM gestion_matches
+                            WHERE id_match = ANY(%s)
+                        )
+                    """, (ids_matches,))
+
+                    existen_gestiones = cur.fetchone()[0]
+
+                    cur.execute("""
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM contactos_matches
+                            WHERE id_match = ANY(%s)
+                        )
+                    """, (ids_matches,))
+
+                    existen_contactos = cur.fetchone()[0]
+
+                    if existen_gestiones or existen_contactos:
+                        raise ValueError(
+                            "Existen gestiones o contactos comerciales "
+                            "relacionados. El gerente debe revisar "
+                            "la prioridad antes de desactivar."
+                        )
+
+                # =====================================
+                # 8. DETERMINAR ORDEN DE PUBLICACIÓN
+                # =====================================
+
+                # fecha_detectada es la referencia principal.
+                # El ID se utiliza como desempate.
+
+                def clave_orden(oportunidad):
+                    id_op, tipo, fecha, activa = oportunidad
+
+                    return (
+                        fecha is None,
+                        fecha,
+                        id_op
+                    )
+
+                oportunidades_ordenadas = sorted(
+                    oportunidades,
+                    key=clave_orden
+                )
+
+                oportunidad_principal = oportunidades_ordenadas[0][0]
+                oportunidad_desactivada = oportunidades_ordenadas[1][0]
+
+                # =====================================
+                # 9. DESACTIVAR SEGUNDA PUBLICACIÓN
+                # =====================================
+
+                cur.execute("""
+                    UPDATE oportunidades
+                    SET activa_comercialmente = FALSE
+                    WHERE id = %s
+                """, (oportunidad_desactivada,))
+
                 nuevo_estado = "CONFIRMADO"
-            
+
             elif decision == "DESCARTADO":
                 nuevo_estado = "DESCARTADO"
-            
-            elif decision == "REQUIERE_REVISION":
+
+            else:
                 nuevo_estado = "PENDIENTE_REVISION"
-         
-            # 7. Registrar decisión
+
+            # =========================================
+            # 10. REGISTRAR DECISIÓN ADMINISTRATIVA
+            # =========================================
+
             cur.execute("""
                 UPDATE reportes_duplicados_manuales
                 SET
@@ -1855,11 +2033,14 @@ def registrar_decision_gerente(
                 nuevo_estado,
                 decision,
                 motivo_decision.strip(),
-                revisado_por,
+                revisado_por.strip(),
                 id_reporte
             ))
 
-        # 8. Confirmar cambios
+        # =========================================
+        # 11. CONFIRMAR TRANSACCIÓN
+        # =========================================
+
         conn.commit()
 
         return {
@@ -1867,8 +2048,12 @@ def registrar_decision_gerente(
             "id_reporte": id_reporte,
             "estado": nuevo_estado,
             "decision": decision,
-            "revisado_por": revisado_por,
-            "mensaje": "Decisión gerencial registrada correctamente"
+            "revisado_por": revisado_por.strip(),
+            "oportunidad_principal": oportunidad_principal,
+            "oportunidad_desactivada": oportunidad_desactivada,
+            "mensaje": (
+                "Decisión gerencial registrada correctamente"
+            )
         }
 
     except Exception:
