@@ -569,6 +569,32 @@ def verificar_bloqueo_duplicado(conn, id_match, agente):
             }
 
         oportunidad_a, oportunidad_b = match
+        # Verificar activacion comercial
+        cur.execute("""
+            SELECT id
+            FROM oportunidades
+            WHERE id IN (%s, %s)
+              AND activa_comercialmente = FALSE
+            LIMIT 1
+        """, (
+            oportunidad_a,
+            oportunidad_b
+        ))
+
+        oportunidad_inactiva = cur.fetchone()
+
+        if oportunidad_inactiva:
+            return {
+                "ok": True,
+                "permitido": False,
+                "motivo": "OPORTUNIDAD_DESACTIVADA",
+                "id_oportunidad": oportunidad_inactiva[0],
+                "mensaje": (
+                    "Este match contiene una oportunidad "
+                    "desactivada comercialmente por una "
+                    "decision administrativa."
+                )
+            }
 
         # 2. Buscar duplicados pendientes relacionados
         cur.execute("""
